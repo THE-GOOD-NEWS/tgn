@@ -387,6 +387,8 @@
         "finance": "Finance",
         "editorialWriting": "Editorial Writing",
         "communityManagement": "Community Management",
+        "accountant": "Accountant",
+        "legal": "Legal",
         "selectMax": "Please select maximum two options"
       },
       "experience": "How many years of experience do you have?",
@@ -405,6 +407,10 @@
       "uploadCV": "Please upload your CV",
       "uploadInstructions": "Click or drag a file to this area to upload.",
       "resumeAs": "Resume as (Your Name - Position)",
+      "portfolioLink": "Portfolio Link",
+      "portfolioPlaceholder": "https://...",
+      "currentAndExpectedSalary": "Current & Expected Salary",
+      "whenCanYouJoin": "When can you join?",
       "notes": "Notes",
       "submit": "Submit"
     }

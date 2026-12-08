@@ -2,13 +2,13 @@ import mongoose, { Schema, Document } from "mongoose";
 
 export interface IFormSubmission extends Document {
   formType:
-    | "join_team"
-    | "contact"
-    | "partner"
-    | "share_news"
-    | "join_good_project"
-    | "testimonial"
-    | "be_facilitator";
+  | "join_team"
+  | "contact"
+  | "partner"
+  | "share_news"
+  | "join_good_project"
+  | "testimonial"
+  | "be_facilitator";
   status: "pending" | "reviewed" | "archived";
 
   // Common Fields
@@ -23,6 +23,8 @@ export interface IFormSubmission extends Document {
   cvUrl?: string;
   resumeAs?: string;
   notes?: string;
+  currentAndExpectedSalary?: string;
+  whenCanYouJoin?: string;
 
   // Contact Fields
   subject?: string;
@@ -125,6 +127,8 @@ const FormSubmissionSchema = new Schema<IFormSubmission>(
     cvUrl: { type: String },
     resumeAs: { type: String },
     notes: { type: String },
+    currentAndExpectedSalary: { type: String },
+    whenCanYouJoin: { type: String },
 
     // Contact
     subject: { type: String },

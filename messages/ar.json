@@ -466,6 +466,8 @@
         "finance": "المالية",
         "editorialWriting": "الكتابة التحريرية",
         "communityManagement": "إدارة المجتمع",
+        "accountant": "محاسب",
+        "legal": "الشؤون القانونية",
         "selectMax": "الرجاء اختيار خيارين كحد أقصى"
       },
       "experience": "كم سنة من الخبرة لديك؟",
@@ -484,6 +486,10 @@
       "uploadCV": "يرجى تحميل سيرتك الذاتية",
       "uploadInstructions": "انقر أو اسحب ملفًا إلى هذه المنطقة للتحميل.",
       "resumeAs": "السيرة الذاتية باسم (اسمك - المنصب)",
+      "portfolioLink": "رابط معرض الأعمال (Portfolio)",
+      "portfolioPlaceholder": "https://...",
+      "currentAndExpectedSalary": "الراتب الحالي والمتوقع",
+      "whenCanYouJoin": "متى يمكنك الانضمام؟",
       "notes": "ملاحظات",
       "submit": "إرسال"
     }

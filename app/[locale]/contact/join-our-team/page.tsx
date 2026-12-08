@@ -72,6 +72,8 @@ export default function JoinTeamPage() {
       interestedFields.push("editorialWriting");
     if (formData.get("communityManagement"))
       interestedFields.push("communityManagement");
+    if (formData.get("accountant")) interestedFields.push("accountant");
+    if (formData.get("legal")) interestedFields.push("legal");
 
     // Handle work style
     const workStyle: string[] = [];
@@ -85,11 +87,12 @@ export default function JoinTeamPage() {
       email: formData.get("email"),
       phoneNumber: formData.get("phoneNumber"),
       interestedFields,
-      experience: formData.get("experience"),
       workStyle,
       cvUrl,
       resumeAs: formData.get("resumeAs"),
-      notes: formData.get("notes"),
+      portfolioUrl: formData.get("portfolioUrl"),
+      currentAndExpectedSalary: formData.get("currentAndExpectedSalary"),
+      whenCanYouJoin: formData.get("whenCanYouJoin"),
     };
 
     const promise = fetch("/api/forms/submit", {
@@ -109,6 +112,7 @@ export default function JoinTeamPage() {
         setSubmitStatus("success");
         (e.target as HTMLFormElement).reset();
         setCvUrl("");
+        setSelectedFields([]);
         return (
           t("form.successMessage") || "Application submitted successfully!"
         );
@@ -260,6 +264,8 @@ export default function JoinTeamPage() {
                 "finance",
                 "editorialWriting",
                 "communityManagement",
+                "accountant",
+                "legal",
               ].map((field) => (
                 <div key={field} className="flex items-start">
                   <input
@@ -289,8 +295,8 @@ export default function JoinTeamPage() {
 
           </div>
 
-          {/* Experience */}
-          <div className="form-group">
+          {/* Experience (hidden) */}
+          {/* <div className="form-group">
             <label
               className={`block text-carbon font-bold mb-2 ${
                 isRTL ? "font-arabic-subheading" : "font-english-subheading"
@@ -373,7 +379,7 @@ export default function JoinTeamPage() {
                 </label>
               </div>
             </div>
-          </div>
+          </div> */}
 
           {/* Work Style */}
           <div className="form-group">
@@ -505,8 +511,64 @@ export default function JoinTeamPage() {
             />
           </div>
 
-          {/* Notes */}
+          {/* Portfolio Link */}
           <div className="form-group">
+            <label
+              className={`block text-carbon font-bold mb-2 ${
+                isRTL ? "font-arabic-subheading" : "font-english-subheading"
+              }`}
+            >
+              {t("portfolioLink")}
+            </label>
+            <input
+              name="portfolioUrl"
+              type="url"
+              placeholder={t("portfolioPlaceholder")}
+              className="w-full p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-hot-pink"
+              disabled={isSubmitting}
+            />
+          </div>
+
+          {/* Current & Expected Salary */}
+          <div className="form-group">
+            <label
+              className={`block text-carbon font-bold mb-2 ${
+                isRTL ? "font-arabic-subheading" : "font-english-subheading"
+              }`}
+            >
+              {t("currentAndExpectedSalary")}
+              <span className="text-hot-pink">*</span>
+            </label>
+            <input
+              name="currentAndExpectedSalary"
+              type="text"
+              className="w-full p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-hot-pink"
+              required
+              disabled={isSubmitting}
+            />
+          </div>
+
+          {/* When can you join? */}
+          <div className="form-group">
+            <label
+              className={`block text-carbon font-bold mb-2 ${
+                isRTL ? "font-arabic-subheading" : "font-english-subheading"
+              }`}
+            >
+              {t("whenCanYouJoin")}
+              <span className="text-hot-pink">*</span>
+            </label>
+            <input
+              name="whenCanYouJoin"
+              type="text"
+              className="w-full p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-hot-pink"
+              required
+              disabled={isSubmitting}
+            />
+          </div>
+
+          {/* Notes (hidden) */}
+          {/* <div className="form-group">
             <label
               className={`block text-carbon font-bold mb-2 ${
                 isRTL ? "font-arabic-subheading" : "font-english-subheading"
@@ -519,7 +581,7 @@ export default function JoinTeamPage() {
               className="w-full p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-hot-pink h-32"
               disabled={isSubmitting}
             ></textarea>
-          </div>
+          </div> */}
 
           {/* Submit Button */}
           <div className="text-center mt-8">
