@@ -1,11 +1,12 @@
 import { NextIntlClientProvider, hasLocale } from "next-intl";
 import { getMessages } from "next-intl/server";
 import "./globals.css";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import { routing } from "@/i18n/routing";
 import { notFound } from "next/navigation";
 import { ThemeScript } from "@/components/theme-script";
+import { ServiceWorkerRegistrar } from "@/components/pwa/ServiceWorkerRegistrar";
 import { headers } from "next/headers";
 
 const inter = Inter({ subsets: ["latin"] });
@@ -17,14 +18,39 @@ export const metadata: Metadata = {
   keywords:
     "news, article, articles, community, subscription, exclusive content",
   authors: [{ name: "THE GOOD NEWS Team" }],
-  viewport: "width=device-width, initial-scale=1",
   robots: "index, follow",
+  manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "THE GOOD NEWS",
+  },
+  icons: {
+    icon: [
+      { url: "/icons/icon-192x192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512x512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [
+      {
+        url: "/icons/apple-touch-icon-180x180.png",
+        sizes: "180x180",
+        type: "image/png",
+      },
+    ],
+  },
   openGraph: {
     title: "THE GOOD NEWS",
     description: "Discover stories that matter, insights that inspire",
     type: "website",
     locale: "en_US",
   },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#F6EDDD",
 };
 
 // export function generateStaticParams() {
@@ -48,6 +74,7 @@ export default async function RootLayout({
         <ThemeScript />
       </head>
       <body className={fontClass} suppressHydrationWarning>
+        <ServiceWorkerRegistrar />
         {children}
       </body>
     </html>

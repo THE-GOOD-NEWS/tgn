@@ -443,6 +443,17 @@ export function Navigation({}: NavigationProps) {
                       {t("account")}
                     </Link>
                   </DropdownMenuItem>
+                  {session?.user?.role === "admin" && (
+                    <DropdownMenuItem asChild>
+                      <Link
+                        href={`/${locale}/admin/notifications`}
+                        className="flex items-center font-semibold"
+                      >
+                        <Settings className="mr-2 rtl:mr-0 rtl:ml-2 h-4 w-4 text-hot-pink" />
+                        {locale === "ar" ? "لوحة الإشعارات (أدمن)" : "Admin Push"}
+                      </Link>
+                    </DropdownMenuItem>
+                  )}
                   {/* {userRole === "user" && (
                     <DropdownMenuItem asChild>
                       <Link

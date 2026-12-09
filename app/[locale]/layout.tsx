@@ -9,6 +9,7 @@ import { Footer } from "@/components/footer";
 import { AuthProvider } from "../providers/AuthProvider";
 import { Toaster } from "@/components/ui/sonner";
 import PopupManager from "./components/PopupManager";
+import { PushSoftPrompt } from "@/components/pwa/PushSoftPrompt";
 
 type Props = {
   children: React.ReactNode;
@@ -33,10 +34,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 // Define viewport separately as required by Next.js 15
-export const viewport = {
+export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
+  viewportFit: "cover",
+  themeColor: "#F6EDDD",
 };
 
 export default async function LocaleLayout({ children, params }: Props) {
@@ -66,6 +69,7 @@ export default async function LocaleLayout({ children, params }: Props) {
           <Navigation />
           <div>{children}</div>
           <PopupManager />
+          <PushSoftPrompt />
           <Footer />
           <Toaster />
         </AuthProvider>

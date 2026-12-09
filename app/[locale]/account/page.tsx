@@ -22,6 +22,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { UploadButton } from "@/utils/uploadthing";
+import { DevicePushCard } from "@/components/pwa/DevicePushCard";
 import {
   User,
   CreditCard,
@@ -550,6 +551,9 @@ export default function AccountPage() {
               <option value="en">English</option>
               <option value="ar">العربية</option>
             </select>
+          </div>
+          <div className="pt-2">
+            <DevicePushCard />
           </div>
           {/* <div>
             <label className="block text-sm font-medium mb-2">
