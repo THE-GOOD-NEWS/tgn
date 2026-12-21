@@ -6,10 +6,10 @@ import PushSubscriptionModel from "@/app/modals/pushSubscriptionModel";
 import NotificationLogModel from "@/app/modals/notificationLogModel";
 import {
   isPushConfigured,
-  requireAdminSession,
   sanitizeRelativeUrl,
   sendPushToSubscriptions,
 } from "@/lib/web-push";
+import { requirePermission } from "@/lib/permissions";
 
 export const dynamic = "force-dynamic";
 
@@ -24,10 +24,10 @@ function computeHealthStatus(sub: {
 
 export async function GET() {
   try {
-    const auth = await requireAdminSession();
+    const auth = await requirePermission("notifications:view");
     if (!auth.authorized) {
       return NextResponse.json(
-        { error: auth.status === 401 ? "Unauthorized" : "Forbidden" },
+        { error: auth.error },
         { status: auth.status }
       );
     }
@@ -184,10 +184,10 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
-    const auth = await requireAdminSession();
+    const auth = await requirePermission("notifications:send");
     if (!auth.authorized) {
       return NextResponse.json(
-        { error: auth.status === 401 ? "Unauthorized" : "Forbidden" },
+        { error: auth.error },
         { status: auth.status }
       );
     }
@@ -274,8 +274,8 @@ export async function POST(req: NextRequest) {
 
     // Create notification_logs entry first so logId is embedded in push payloads
     const log = await NotificationLogModel.create({
-      userId: auth.adminUser._id,
-      userEmail: auth.adminUser.email || null,
+      userId: auth.access.userId,
+      userEmail: auth.access.email || null,
       type: "ADMIN_BROADCAST",
       channel: "web_push",
       audience: audienceLabel,
@@ -357,10 +357,10 @@ export async function POST(req: NextRequest) {
 
 export async function DELETE(req: NextRequest) {
   try {
-    const auth = await requireAdminSession();
+    const auth = await requirePermission("notifications:manage");
     if (!auth.authorized) {
       return NextResponse.json(
-        { error: auth.status === 401 ? "Unauthorized" : "Forbidden" },
+        { error: auth.error },
         { status: auth.status }
       );
     }
@@ -387,8 +387,8 @@ export async function DELETE(req: NextRequest) {
       await PushSubscriptionModel.deleteMany({ _id: { $in: ids } });
 
       await NotificationLogModel.create({
-        userId: auth.adminUser._id,
-        userEmail: auth.adminUser.email || null,
+        userId: auth.access.userId,
+        userEmail: auth.access.email || null,
         type: "SUBSCRIPTION_REMOVED",
         channel: "web_push",
         status: "logged",
@@ -433,7 +433,7 @@ export async function DELETE(req: NextRequest) {
       type: "SUBSCRIPTION_REMOVED",
       channel: "web_push",
       status: "logged",
-      reason: `Removed by admin (${auth.adminUser.email || "admin"})`,
+      reason: `Removed by ${auth.access.role} (${auth.access.email || "admin"})`,
     });
 
     return NextResponse.json({ success: true, removedCount: 1 });

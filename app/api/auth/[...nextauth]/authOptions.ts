@@ -23,7 +23,7 @@ declare module "next-auth" {
       image?: string | null;
       isSubscribed: boolean;
       subscriptionExpiryDate?: Date | null;
-      role?: "admin" | "moderator" | "customer";
+      role?: string;
       // loyaltyPoints?: number;
       sessionId?: string; // Add sessionId here
       // deviceFingerprint?: string; // Add device fingerprint
@@ -34,7 +34,7 @@ declare module "next-auth" {
 declare module "next-auth/jwt" {
   interface JWT {
     isSubscribed?: boolean;
-    role?: "admin" | "moderator" | "customer";
+    role?: string;
     // loyaltyPoints?: number;
     sessionId?: string; // Add sessionId here
     deviceFingerprint?: string; // Add device fingerprint

@@ -18,7 +18,9 @@ export interface IUser extends Document {
   firstName?: string;
   lastName?: string;
   password: string;
-  role: "admin" | "moderator" | "customer";
+  role: string;
+  extraPermissions?: string[];
+  deniedPermissions?: string[];
 
   email: string;
   emailVerified: boolean;
@@ -68,6 +70,16 @@ const UserSchema = new Schema<IUser>(
       type: String,
       default: "customer",
       required: false,
+      trim: true,
+      lowercase: true,
+    },
+    extraPermissions: {
+      type: [String],
+      default: [],
+    },
+    deniedPermissions: {
+      type: [String],
+      default: [],
     },
     password: {
       type: String,
