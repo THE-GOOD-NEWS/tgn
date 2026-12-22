@@ -10,8 +10,10 @@ import { Suspense } from "react";
 function SuccessContent() {
   const searchParams = useSearchParams();
   const type = searchParams.get("type");
+  const ref = searchParams.get("ref");
   const isWaitlist = type === "waitlist";
   const isFree = type === "free";
+  const isKashier = type === "kashier";
 
   return (
     <div className="min-h-screen bg-cream flex flex-col items-center justify-center  pt-20 md:pt-36 px-6 pb-12">
@@ -51,17 +53,24 @@ function SuccessContent() {
           </div>
 
           <h1 className="text-4xl md:text-5xl font-black font-english-heading text-carbon mb-4 tracking-tight">
-            {isWaitlist ? "Request Received" : "Thank You!"}
+            {isWaitlist ? "Request Received" : isKashier ? "Booking Confirmed!" : "Thank You!"}
           </h1>
 
           <p className="text-lg md:text-xl text-gray-600 leading-relaxed font-english mb-10 max-w-lg">
             {isWaitlist 
               ? "Your request for the waiting list has been submitted successfully. We'll notify you if a slot becomes available!"
+              : isKashier
+              ? "Your online payment via Kashier was successful and your seat is confirmed! Check your email for your workshop details and entry pass."
               : isFree
               ? "Your registration request for the workshop has been submitted. We are reviewing your details; we will send you a confirmation email soon!"
               : "Your booking request for the workshop has been submitted. We are reviewing your payment and details; we will send you a confirmation email soon!"
             }
           </p>
+          {isKashier && ref && (
+            <div className="mb-8 px-5 py-2.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-mono font-bold tracking-wider">
+              Reference: {ref}
+            </div>
+          )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full">
             <Link href="/en/the-good-space" className="flex items-center justify-center gap-2 px-8 py-4 bg-carbon text-black rounded-full font-bold hover:bg-gray-50 transition-all hover:scale-[1.02] shadow-lg">

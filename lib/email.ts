@@ -5,12 +5,14 @@ export async function sendMail({
   subject,
   body,
   from,
+  replyTo,
 }: {
   to: string;
   name: string;
   subject: string;
   body: string;
   from: string;
+  replyTo?: string;
 }) {
   const { SMTP_EMAIL, SMTP_PASSWORD } = process.env;
 
@@ -51,6 +53,7 @@ export async function sendMail({
       to,
       subject,
       html: body,
+      ...(replyTo ? { replyTo } : {}),
     });
     console.log(sendResult);
   } catch (error) {

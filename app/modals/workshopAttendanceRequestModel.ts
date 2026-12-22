@@ -10,9 +10,20 @@ export interface IWorkshopAttendanceRequest extends Document {
   age?: number;
   type: "available" | "waitlist" ;
   instapayImage: string;
+  paymentMethod?: "instapay" | "kashier" | "free";
+  paymentStatus?: "pending" | "awaiting_payment" | "paid" | "failed" | "expired" | "free";
+  paymentReference?: string;
+  kashierSessionId?: string;
+  kashierTransactionId?: string;
+  amountPaid?: number;
+  paidAt?: Date;
+  failureReason?: string;
   status?: "pending" | "approved" | "rejected" |"archived";
   notes?: string;
   seen: boolean;
+  checkInToken?: string;
+  checkedIn?: boolean;
+  checkedInAt?: Date;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -47,6 +58,22 @@ const WorkshopAttendanceRequestSchema = new Schema<IWorkshopAttendanceRequest>(
       required: true,
     },
     instapayImage: { type: String, required: false },
+    paymentMethod: {
+      type: String,
+      enum: ["instapay", "kashier", "free"],
+      default: "instapay",
+    },
+    paymentStatus: {
+      type: String,
+      enum: ["pending", "awaiting_payment", "paid", "failed", "expired", "free"],
+      default: "pending",
+    },
+    paymentReference: { type: String, index: true, sparse: true },
+    kashierSessionId: { type: String, index: true, sparse: true },
+    kashierTransactionId: { type: String },
+    amountPaid: { type: Number, min: 0 },
+    paidAt: { type: Date },
+    failureReason: { type: String },
     status: {
       type: String,
       enum: ["pending", "approved", "rejected","archived"],
@@ -55,6 +82,9 @@ const WorkshopAttendanceRequestSchema = new Schema<IWorkshopAttendanceRequest>(
     },
     notes: { type: String, trim: true },
     seen: { type: Boolean, default: false },
+    checkInToken: { type: String, index: true, sparse: true },
+    checkedIn: { type: Boolean, default: false },
+    checkedInAt: { type: Date },
   },
   {
     timestamps: true,

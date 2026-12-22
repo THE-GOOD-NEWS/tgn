@@ -10,10 +10,12 @@ import { Suspense } from "react";
 function SuccessContent() {
   const searchParams = useSearchParams();
   const type = searchParams.get("type");
+  const ref = searchParams.get("ref");
   const isWaitlist = type === "waitlist";
   const isComingSoon = type === "coming soon";
   const isFacilitator = type === "be_facilitator";
   const isFree = type === "free";
+  const isKashier = type === "kashier";
 
   return (
     <div className="min-h-screen theme-good-space bg-background flex flex-col items-center justify-center  pt-20 md:pt-36 px-6 pb-12">
@@ -42,7 +44,7 @@ function SuccessContent() {
           </div>
 
           <h1 className="text-4xl md:text-5xl font-black font-english-heading text-primary mb-4 tracking-tight text-center">
-            {isComingSoon ? "Request Received" : isWaitlist ? "Request Received" : isFacilitator ? "Application Received" : "Thank You!"}
+            {isComingSoon ? "Request Received" : isWaitlist ? "Request Received" : isFacilitator ? "Application Received" : isKashier ? "Booking Confirmed!" : "Thank You!"}
           </h1>
 
           <p className="text-lg md:text-xl text-foreground/80 leading-relaxed font-english  max-w-lg">
@@ -52,11 +54,18 @@ function SuccessContent() {
               ? "Your request for the waiting list has been submitted successfully. We'll notify you if a slot becomes available!"
               : isFacilitator 
               ? "Your facilitator application has been submitted successfully. We'll review your details and get back to you soon!"
+              : isKashier
+              ? "Your online payment via Kashier was successful and your seat is confirmed! Check your email for your workshop details and entry pass."
               : isFree
               ? "Your registration request for the workshop has been submitted. We are reviewing your details; we will send you a confirmation email soon!"
               : "Your booking request for the workshop has been submitted. We are reviewing your payment and details; we will send you a confirmation email soon!"
             }
           </p>
+          {isKashier && ref && (
+            <div className="mt-4 mb-2 px-5 py-2 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-mono font-bold tracking-wider">
+              Reference: {ref}
+            </div>
+          )}
           <span className="text-gray-500 text-xs mb-10 md:text-sm ">Please make sure to check your spam folder.</span>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full">

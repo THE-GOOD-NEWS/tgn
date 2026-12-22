@@ -47,6 +47,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
       age: Number(age),
       type,
       instapayImage: instapayImage || "",
+      paymentMethod: isFree ? "free" : "instapay",
+      paymentStatus: isFree ? "free" : "pending",
+      amountPaid: isFree ? 0 : workshop.price,
       status: "pending",
       notes: notes || "",
     });

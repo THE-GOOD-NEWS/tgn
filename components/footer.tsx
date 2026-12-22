@@ -56,6 +56,7 @@ export function Footer() {
     { href: `/${locale}/the-good-news/about/story`, label: t("quickLinks.about") },
     { href: `/${locale}/contact`, label: t("quickLinks.contact") },
     { href: `/${locale}/privacy`, label: t("quickLinks.privacy") },
+    { href: `/${locale}/refund-policy`, label: locale === "ar" ? "سياسة الاسترداد" : "Refund Policy" },
     { href: `/${locale}/terms`, label: t("quickLinks.terms") },
   ];
 

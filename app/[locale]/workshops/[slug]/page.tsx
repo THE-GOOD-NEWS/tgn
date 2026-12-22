@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, use, useRef } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
 import { CldUploadWidget, CldImage } from "next-cloudinary";
 import { toast } from "sonner"; // Using sonner for toasts as found in package.json
@@ -11,7 +11,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { ChevronLeft, ChevronRight, X, Maximize2, Copy, Check } from "lucide-react";
+import { ChevronLeft, ChevronRight, X, Maximize2, Copy, Check, CreditCard, Landmark, AlertCircle } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
 
@@ -49,15 +49,18 @@ interface Workshop {
 export default function WorkshopDetailsPage({
   params,
 }: {
-  params: Promise<{ slug: string }>;
+  params: Promise<{ locale?: string; slug: string }>;
 }) {
   const router = useRouter();
-  const { slug } = use(params);
+  const searchParams = useSearchParams();
+  const { locale = "en", slug } = use(params);
   const [workshop, setWorkshop] = useState<Workshop | null>(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [selectedImageIndex, setSelectedImageIndex] = useState<number | null>(null);
   const [copied, setCopied] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState<"kashier" | "instapay">("kashier");
+  const paymentError = searchParams.get("payment") === "failed" ? searchParams.get("reason") || "Payment was not completed." : null;
   const iban = "EG420010013400000100070320082";
   const isAvailable = workshop ? workshop.slots > (workshop.attendance?.length || 0) : true;
   const isFree = workshop?.price === 0;
@@ -158,13 +161,55 @@ export default function WorkshopDetailsPage({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.name || !formData.email || !formData.phone || !formData.age || !formData.areaOfResidence || (!isFree && isAvailable && !formData.instapayImage)) {
-      toast.error((!isFree && isAvailable) ? "Please fill all fields and upload the instapay receipt." : "Please fill all required fields.");
+    const isOnlinePayment = !isFree && isAvailable && paymentMethod === "kashier";
+    const needsInstapay = !isFree && isAvailable && paymentMethod === "instapay";
+
+    if (
+      !formData.name ||
+      !formData.email ||
+      !formData.phone ||
+      !formData.age ||
+      !formData.areaOfResidence ||
+      (needsInstapay && !formData.instapayImage)
+    ) {
+      toast.error(
+        needsInstapay
+          ? "Please fill all fields and upload the instapay receipt."
+          : "Please fill all required fields."
+      );
       return;
     }
 
     setSubmitting(true);
     try {
+      if (isOnlinePayment) {
+        const res = await fetch("/api/payments/kashier/create", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            slug,
+            name: formData.name,
+            email: formData.email,
+            phone: formData.phone,
+            age: formData.age,
+            areaOfResidence: formData.areaOfResidence,
+            howDidYouKnow: formData.howDidYouKnow,
+            notes: formData.notes,
+            locale,
+          }),
+        });
+        const data = await res.json();
+        if (res.ok && data.success && data.sessionUrl) {
+          toast.success("Redirecting to secure Kashier checkout...");
+          window.location.href = data.sessionUrl;
+          return;
+        } else {
+          toast.error(data.message || "Failed to start online payment.");
+          setSubmitting(false);
+          return;
+        }
+      }
+
       const res = await fetch(`/api/workshops/${slug}/checkout`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -183,7 +228,7 @@ export default function WorkshopDetailsPage({
               : "Booking request submitted successfully! We will review it shortly."
             : "Waiting list request submitted successfully! We will notify you if a slot becomes available."
         );
-        router.push(`/en/workshops/success?type=${!isAvailable ? "waitlist" : isFree ? "free" : "booking"}`);
+        router.push(`/${locale}/workshops/success?type=${!isAvailable ? "waitlist" : isFree ? "free" : "booking"}`);
       } else {
         toast.error(data.message || "Failed to submit request. Please try again.");
       }
@@ -516,6 +561,17 @@ export default function WorkshopDetailsPage({
               <p className="text-sm text-gray-500 mb-4">
                 Complete the form to register for free. All requests are reviewed by our team before confirmation.            </p>
             )}
+            {paymentError && (
+              <div className="mb-4 flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+                <AlertCircle className="w-5 h-5 shrink-0 mt-0.5 text-red-600" />
+                <div>
+                  <p className="font-semibold">Online payment was not completed</p>
+                  <p className="text-xs text-red-600 mt-0.5">
+                    {decodeURIComponent(paymentError)} — You can try again or switch to Instapay.
+                  </p>
+                </div>
+              </div>
+            )}
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
                 <label className="block text-sm font-semibold mb-1">Full Name</label>
@@ -608,55 +664,125 @@ export default function WorkshopDetailsPage({
               </div>
 
               {isAvailable && !isFree && (
-                <div>
-                  <label className="block text-sm font-semibold mb-2">Instapay Transaction Status / Image</label>
-                  {formData.instapayImage ? (
-                    <div className="relative w-full aspect-video border rounded-md overflow-hidden bg-cream">
-                      <Image src={formData.instapayImage} alt="Instapay receipt" fill className="object-contain" />
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-semibold mb-2">Payment Method</label>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <button
                         type="button"
-                        onClick={() => setFormData({ ...formData, instapayImage: "" })}
-                        className="absolute top-2 right-2 bg-red-500 text-white p-1 rounded-md text-sm"
+                        onClick={() => setPaymentMethod("kashier")}
+                        className={`flex items-center gap-3 p-3.5 rounded-xl border-2 text-left transition-all ${
+                          paymentMethod === "kashier"
+                            ? "border-hot-pink bg-hot-pink/5 shadow-sm"
+                            : "border-gray-200 hover:border-gray-300 bg-white"
+                        }`}
                       >
-                        Remove
+                        <div className={`p-2 rounded-lg ${paymentMethod === "kashier" ? "bg-hot-pink text-white" : "bg-gray-100 text-gray-600"}`}>
+                          <CreditCard className="w-5 h-5" />
+                        </div>
+                        <div>
+                          <p className="text-sm font-bold text-carbon leading-tight">Pay Online</p>
+                          <p className="text-[11px] text-gray-500 mt-0.5">Card / Wallet · Instant</p>
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setPaymentMethod("instapay")}
+                        className={`flex items-center gap-3 p-3.5 rounded-xl border-2 text-left transition-all ${
+                          paymentMethod === "instapay"
+                            ? "border-hot-pink bg-hot-pink/5 shadow-sm"
+                            : "border-gray-200 hover:border-gray-300 bg-white"
+                        }`}
+                      >
+                        <div className={`p-2 rounded-lg ${paymentMethod === "instapay" ? "bg-hot-pink text-white" : "bg-gray-100 text-gray-600"}`}>
+                          <Landmark className="w-5 h-5" />
+                        </div>
+                        <div>
+                          <p className="text-sm font-bold text-carbon leading-tight">Instapay</p>
+                          <p className="text-[11px] text-gray-500 mt-0.5">Upload receipt · Review</p>
+                        </div>
                       </button>
                     </div>
+                  </div>
+
+                  {paymentMethod === "kashier" ? (
+                    <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 text-xs text-emerald-900 space-y-1">
+                      <p className="font-bold text-sm text-emerald-800">Secure Online Payment via Kashier</p>
+                      <p>
+                        You will be redirected to Kashier to pay <strong>{workshop.price} EGP</strong> securely using your card, mobile wallet, or Apple Pay. Your seat is confirmed automatically once payment succeeds.
+                      </p>
+                    </div>
                   ) : (
-                    <CldUploadWidget
-                      uploadPreset="workshops"
-                      onClose={() => {
-                        document.body.style.overflow = "auto";
-                      }}
-                      options={{
-                        maxFiles: 1,
-                        clientAllowedFormats: ["image", "png", "jpeg"],
-                        sources: ["local", "url", "camera"],
-                      }}
-                      onSuccess={(result) => {
-                        document.body.style.overflow = "auto";
-                        const info = result?.info as any;
-                        if (info && info.secure_url) {
-                          setFormData((prev) => ({
-                            ...prev,
-                            instapayImage: info.secure_url,
-                          }));
-                        }
-                      }}
-                      onError={(error) => {
-                        document.body.style.overflow = "auto";
-                        toast.error("Error uploading image");
-                      }}
-                    >
-                      {({ open }) => (
-                        <button
-                          type="button"
-                          onClick={() => open()}
-                          className="w-full py-4 border-2 border-dashed border-gray-300 rounded-md text-gray-500 hover:border-hot-pink hover:text-hot-pink transition-colors focus:outline-none"
+                    <div className="space-y-3">
+                      <div className="p-3 bg-cream rounded-xl border border-gray-200 flex flex-col gap-1.5">
+                        <span className="text-[10px] uppercase font-black text-gray-400 tracking-widest">Instapay IBAN</span>
+                        <div className="flex items-center justify-between gap-2">
+                          <code className="text-xs font-mono text-carbon font-bold break-all select-all">{iban}</code>
+                          <button
+                            type="button"
+                            onClick={handleCopyIBAN}
+                            className="flex-shrink-0 p-2 bg-white hover:bg-gray-50 rounded-lg transition-all shadow-sm border border-gray-100 active:scale-95"
+                            title="Copy IBAN"
+                          >
+                            {copied ? (
+                              <Check className="w-3.5 h-3.5 text-green-500" />
+                            ) : (
+                              <Copy className="w-3.5 h-3.5 text-hot-pink" />
+                            )}
+                          </button>
+                        </div>
+                      </div>
+                      <label className="block text-sm font-semibold mb-2">Instapay Transaction Status / Image</label>
+                      {formData.instapayImage ? (
+                        <div className="relative w-full aspect-video border rounded-md overflow-hidden bg-cream">
+                          <Image src={formData.instapayImage} alt="Instapay receipt" fill className="object-contain" />
+                          <button
+                            type="button"
+                            onClick={() => setFormData({ ...formData, instapayImage: "" })}
+                            className="absolute top-2 right-2 bg-red-500 text-white p-1 rounded-md text-sm"
+                          >
+                            Remove
+                          </button>
+                        </div>
+                      ) : (
+                        <CldUploadWidget
+                          uploadPreset="workshops"
+                          onClose={() => {
+                            document.body.style.overflow = "auto";
+                          }}
+                          options={{
+                            maxFiles: 1,
+                            clientAllowedFormats: ["image", "png", "jpeg"],
+                            sources: ["local", "url", "camera"],
+                          }}
+                          onSuccess={(result) => {
+                            document.body.style.overflow = "auto";
+                            const info = result?.info as any;
+                            if (info && info.secure_url) {
+                              setFormData((prev) => ({
+                                ...prev,
+                                instapayImage: info.secure_url,
+                              }));
+                            }
+                          }}
+                          onError={(error) => {
+                            document.body.style.overflow = "auto";
+                            toast.error("Error uploading image");
+                          }}
                         >
-                          Click to upload Instapay receipt
-                        </button>
+                          {({ open }) => (
+                            <button
+                              type="button"
+                              onClick={() => open()}
+                              className="w-full py-4 border-2 border-dashed border-gray-300 rounded-md text-gray-500 hover:border-hot-pink hover:text-hot-pink transition-colors focus:outline-none"
+                            >
+                              Click to upload Instapay receipt
+                            </button>
+                          )}
+                        </CldUploadWidget>
                       )}
-                    </CldUploadWidget>
+                    </div>
                   )}
                 </div>
               )}
@@ -677,7 +803,17 @@ export default function WorkshopDetailsPage({
                 disabled={submitting}
                 className="w-full bg-hot-pink text-white font-bold text-lg py-3 rounded-md hover:bg-opacity-90 disabled:opacity-50 transition"
               >
-                {submitting ? "Submitting..." : !isAvailable ? "Join Waitlist" : isFree ? "Submit Registration" : "Submit Checkout"}
+                {submitting
+                  ? paymentMethod === "kashier" && isAvailable && !isFree
+                    ? "Redirecting to Kashier..."
+                    : "Submitting..."
+                  : !isAvailable
+                  ? "Join Waitlist"
+                  : isFree
+                  ? "Submit Registration"
+                  : paymentMethod === "kashier"
+                  ? `Pay ${workshop.price} EGP Online`
+                  : "Submit Checkout"}
               </button>
             </form>
           </div>
