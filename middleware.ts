@@ -27,12 +27,11 @@ export default withAuth(
   {
     callbacks: {
       authorized: ({ token, req }) => {
-        // Protect The Good Project routes
-        // if (req.nextUrl.pathname.includes("/the-good-project")) {
-        //   return token?.role === "subscriber" || token?.role === "admin";
-        // }
         const protectedRoutes = ["/account"];
         const path = req.nextUrl.pathname;
+        // Strip leading locale prefix (/en or /ar) when matching routes
+        const pathWithoutLocale =
+          path.replace(/^\/(en|ar)(?=\/|$)/, "") || "/";
 
         const publicRoutes = [
           "/",
@@ -43,25 +42,18 @@ export default withAuth(
           "/register",
         ];
         const isProtectedRoute = protectedRoutes.some((route) =>
-          path.startsWith(route)
+          pathWithoutLocale.startsWith(route)
         );
-        const isPublicRoute = publicRoutes.includes(path);
-        // Protect dashboard routes
-        if (!isProtectedRoute && !isPublicRoute) {
-          return true;
-        }
+        const isPublicRoute = publicRoutes.includes(pathWithoutLocale);
 
-        // For public routes, allow access regardless of auth status
         if (isPublicRoute) {
           return true;
         }
 
-        // For protected routes, check if user has token
         if (isProtectedRoute) {
           return !!token;
         }
 
-        // For other routes, allow access
         return true;
       },
     },

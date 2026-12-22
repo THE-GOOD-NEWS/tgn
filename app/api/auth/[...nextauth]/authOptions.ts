@@ -172,25 +172,24 @@ export const authOptions: NextAuthOptions = {
     },
 
     async jwt({ token, user }) {
+      // On initial sign-in, always sync token.sub to the MongoDB user id
+      // (for Google OAuth, NextAuth initially sets token.sub to Google's numeric ID)
+      if (user?.id) {
+        token.sub = user.id;
+      }
+      // Attach sessionId to token on initial sign-in
+      if ((user as any)?.sessionId) {
+        token.sessionId = (user as any).sessionId;
+      }
+      // Attach device fingerprint to token
+      if ((user as any)?.deviceFingerprint) {
+        token.deviceFingerprint = (user as any).deviceFingerprint;
+      }
+
       try {
         await ConnectDB();
-        const email = user?.email || token.email;
-        // if (email) {
-        //   const subscription = await subscriptionsModel.findOne({
-        //     email,
-        //     subscribed: true,
-        //   });
-        //   token.isSubscribed = !!(
-        //     subscription?.expiryDate &&
-        //     subscription.expiryDate.getTime() > Date.now()
-        //   );
-        //   token.subscriptionExpiryDate = subscription?.expiryDate
-        //     ? subscription.expiryDate.toISOString()
-        //     : null;
-        //   // token.loyaltyPoints = await calculateLoyaltyPoints(email);
-        // }
         // Attach user role to token for easy session access
-        if (token.sub) {
+        if (token.sub && Types.ObjectId.isValid(token.sub)) {
           try {
             const dbUser = await UserModel.findById(token.sub).select("role");
             token.role = dbUser?.role || token.role || "customer";
@@ -201,16 +200,9 @@ export const authOptions: NextAuthOptions = {
       } catch (error) {
         console.error("JWT callback error:", error);
       }
-      // Attach sessionId to token
-      if ((user as any)?.sessionId) {
-        token.sessionId = (user as any).sessionId;
-      }
-      // Attach device fingerprint to token
-      if ((user as any)?.deviceFingerprint) {
-        token.deviceFingerprint = (user as any).deviceFingerprint;
-      }
-      // Check session validity
-      if (token.sub && token.sessionId) {
+
+      // Check session validity only on subsequent requests (not on initial sign-in)
+      if (!user && token.sub && token.sessionId) {
         const dbSession = await SessionModel.findOne({ userId: token.sub });
         if (!dbSession || dbSession.sessionId !== token.sessionId) {
           throw new Error("Session invalidated: logged in elsewhere.");
@@ -224,18 +216,20 @@ export const authOptions: NextAuthOptions = {
         session.user.id = token.sub;
 
         // Fetch user data to get firstName and lastName
-        try {
-          const userData = await UserModel.findById(token.sub);
-          if (userData) {
-            session.user.firstName =
-              userData.firstName || userData.username || "";
-            session.user.lastName = userData.lastName || "";
-            session.user.image =
-              userData.imageURL || session.user.image || null;
-            session.user.role = (userData.role as any) || (token.role as any) || "customer";
+        if (Types.ObjectId.isValid(token.sub)) {
+          try {
+            const userData = await UserModel.findById(token.sub);
+            if (userData) {
+              session.user.firstName =
+                userData.firstName || userData.username || "";
+              session.user.lastName = userData.lastName || "";
+              session.user.image =
+                userData.imageURL || session.user.image || null;
+              session.user.role = (userData.role as any) || (token.role as any) || "customer";
+            }
+          } catch (error) {
+            console.error("Error fetching user data for session:", error);
           }
-        } catch (error) {
-          console.error("Error fetching user data for session:", error);
         }
       }
       if (session.user) {
