@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useLocale } from "next-intl";
+import { useSession, signOut } from "next-auth/react";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
 import {
@@ -11,7 +12,6 @@ import {
   Gift,
   Settings,
   Flame,
-  Sparkles,
   CheckCircle2,
   ChevronRight,
   Bell,
@@ -24,6 +24,10 @@ import {
   Loader2,
   ExternalLink,
   Award,
+  User,
+  LogIn,
+  LogOut,
+  UserPlus,
 } from "lucide-react";
 import {
   DAILY_QUESTS,
@@ -44,6 +48,7 @@ import {
 } from "@/lib/push-client";
 import { PwaNotificationOnboarding } from "./PwaNotificationOnboarding";
 import { StoryReaderSheet } from "./StoryReaderSheet";
+import { PwaSplashLoader } from "./PwaSplashLoader";
 
 type TabId = "home" | "stories" | "rewards" | "settings";
 
@@ -79,7 +84,9 @@ export function PwaAppShell() {
   const locale = useLocale();
   const isAr = locale === "ar";
   const otherLocale = isAr ? "en" : "ar";
+  const { data: session, status: authStatus } = useSession();
 
+  const [showSplash, setShowSplash] = useState(true);
   const [tab, setTab] = useState<TabId>("home");
   const [state, setState] = useState<PwaState>(DEFAULT_STATE);
   const [hydrated, setHydrated] = useState(false);
@@ -101,6 +108,12 @@ export function PwaAppShell() {
   const [testingPush, setTestingPush] = useState(false);
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [onboardingError, setOnboardingError] = useState<string | null>(null);
+
+  // Hide creamy HeroGif splash after initial paint
+  useEffect(() => {
+    const timer = setTimeout(() => setShowSplash(false), 1600);
+    return () => clearTimeout(timer);
+  }, []);
 
   // Load persisted gamification state
   useEffect(() => {
@@ -386,6 +399,24 @@ export function PwaAppShell() {
             </div>
 
             <div className="flex items-center gap-2">
+              {/* Account / Sign In Button */}
+              <button
+                type="button"
+                onClick={() => setTab("settings")}
+                aria-label={
+                  authStatus === "authenticated"
+                    ? isAr
+                      ? "حسابي"
+                      : "Account"
+                    : isAr
+                    ? "تسجيل الدخول"
+                    : "Sign In"
+                }
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/85 border border-black/10 text-[#1A1A1A] shadow-sm active:scale-95 transition"
+              >
+                <User className="w-4 h-4" />
+              </button>
+
               {/* Streak Pill */}
               <div className="inline-flex items-center gap-1 rounded-full bg-white/80 border border-black/10 px-2.5 py-1.5 text-xs font-extrabold text-orange-600 shadow-sm">
                 <Flame className="w-3.5 h-3.5 fill-orange-500 text-orange-500" />
@@ -510,7 +541,7 @@ export function PwaAppShell() {
                 <section className="space-y-3">
                   <div className="flex items-center justify-between">
                     <h3 className="text-sm font-black flex items-center gap-1.5">
-                      <Sparkles className="w-4 h-4 text-[#9966FF]" />
+                      <Sun className="w-4 h-4 text-[#9966FF]" />
                       <span>{isAr ? "مهام اليوم السريعة" : "Daily Mounir Quests"}</span>
                     </h3>
                     <span className="text-[11px] font-bold text-neutral-500">
@@ -522,11 +553,7 @@ export function PwaAppShell() {
                     {DAILY_QUESTS.map((quest) => {
                       const claimed = state.claimedQuestIds.includes(quest.id);
                       const Icon =
-                        quest.icon === "sun"
-                          ? Sun
-                          : quest.icon === "heart"
-                          ? Heart
-                          : Sparkles;
+                        quest.icon === "heart" ? Heart : Sun;
                       return (
                         <div
                           key={quest.id}
@@ -822,6 +849,78 @@ export function PwaAppShell() {
                 transition={{ duration: 0.22 }}
                 className="space-y-4"
               >
+                {/* Account / Login / Sign Up Card */}
+                <div className="rounded-[1.75rem] bg-white/90 border border-black/5 p-5 shadow-sm space-y-3.5">
+                  {authStatus === "authenticated" && session?.user ? (
+                    <>
+                      <div className="flex items-center gap-3">
+                        <div className="h-11 w-11 rounded-full bg-[#FFFF32]/70 border border-black/10 flex items-center justify-center shrink-0">
+                          <User className="w-5 h-5 text-[#1A1A1A]" />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-sm font-black truncate">
+                            {session.user.firstName || session.user.name || "Member"}
+                          </p>
+                          <p className="text-[11px] text-neutral-500 truncate">
+                            {session.user.email}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <Link
+                          href={`/${locale}/account`}
+                          className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#1A1A1A] text-[#FFFF32] py-2.5 text-xs font-bold hover:bg-neutral-800 transition"
+                        >
+                          <User className="w-3.5 h-3.5" />
+                          <span>{isAr ? "حسابي" : "My Account"}</span>
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => signOut({ callbackUrl: `/${locale}/app` })}
+                          className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-black/15 bg-white py-2.5 text-xs font-bold text-red-600 hover:bg-red-50 transition"
+                        >
+                          <LogOut className="w-3.5 h-3.5" />
+                          <span>{isAr ? "خروج" : "Sign Out"}</span>
+                        </button>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="flex items-center gap-3">
+                        <div className="h-11 w-11 rounded-2xl bg-[#FF9ACC]/45 flex items-center justify-center shrink-0">
+                          <User className="w-5 h-5 text-[#1A1A1A]" />
+                        </div>
+                        <div>
+                          <h3 className="text-sm font-black">
+                            {isAr ? "حسابك في ذا جود نيوز" : "Your Good News Account"}
+                          </h3>
+                          <p className="text-[11px] text-neutral-600">
+                            {isAr
+                              ? "سجّل دخولك لحفظ اشتراكك وتفضيلاتك"
+                              : "Sign in to link your device & saved preferences"}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <Link
+                          href={`/${locale}/auth/login`}
+                          className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#1A1A1A] text-[#FFFF32] py-2.5 text-xs font-black hover:bg-neutral-800 transition"
+                        >
+                          <LogIn className="w-3.5 h-3.5" />
+                          <span>{isAr ? "تسجيل الدخول" : "Log In"}</span>
+                        </Link>
+                        <Link
+                          href={`/${locale}/auth/signup`}
+                          className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#FF9ACC] text-[#1A1A1A] py-2.5 text-xs font-black hover:bg-[#ff85c0] transition"
+                        >
+                          <UserPlus className="w-3.5 h-3.5" />
+                          <span>{isAr ? "حساب جديد" : "Sign Up"}</span>
+                        </Link>
+                      </div>
+                    </>
+                  )}
+                </div>
+
                 {/* Master Push Notifications Toggle Card */}
                 <div className="rounded-[1.75rem] bg-white/90 border border-black/5 p-5 shadow-sm space-y-4">
                   <div className="flex items-start justify-between gap-3">
@@ -1064,9 +1163,12 @@ export function PwaAppShell() {
           </div>
         </nav>
 
+        {/* Creamy HeroGif Splash Loader */}
+        <PwaSplashLoader visible={showSplash} />
+
         {/* First-Launch Notification Welcome Modal */}
         <PwaNotificationOnboarding
-          open={showOnboarding}
+          open={showOnboarding && !showSplash}
           isAr={isAr}
           busy={notifBusy}
           errorMsg={onboardingError}

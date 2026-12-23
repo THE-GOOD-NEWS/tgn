@@ -11,6 +11,7 @@ import { Toaster } from "@/components/ui/sonner";
 import PopupManager from "./components/PopupManager";
 import { PushSoftPrompt } from "@/components/pwa/PushSoftPrompt";
 import { PwaStandaloneRedirect } from "@/components/pwa/PwaStandaloneRedirect";
+import { PwaFloatingNav } from "@/components/pwa/PwaFloatingNav";
 
 type Props = {
   children: React.ReactNode;
@@ -72,6 +73,7 @@ export default async function LocaleLayout({ children, params }: Props) {
           <div>{children}</div>
           <PopupManager />
           <PushSoftPrompt />
+          <PwaFloatingNav />
           <Footer />
           <Toaster />
         </AuthProvider>

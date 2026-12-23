@@ -2,7 +2,7 @@
 
 import React from "react";
 import { motion } from "framer-motion";
-import { Bell, Sparkles, Loader2, X } from "lucide-react";
+import { Bell, Loader2, X } from "lucide-react";
 import { MOUNIR_COIN_SRC } from "@/lib/pwa/mounir-data";
 
 interface PwaNotificationOnboardingProps {
@@ -69,7 +69,6 @@ export function PwaNotificationOnboarding({
           </motion.div>
 
           <div className="inline-flex items-center gap-1 rounded-full bg-[#9966FF]/15 px-3 py-1 text-[11px] font-bold text-[#6D28D9] mb-2">
-            <Sparkles className="w-3 h-3" />
             <span>{isAr ? "أهلاً بك في التطبيق" : "Welcome to the App"}</span>
           </div>
 

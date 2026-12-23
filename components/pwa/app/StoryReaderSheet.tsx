@@ -2,7 +2,7 @@
 
 import React from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Clock, CheckCircle2, Sparkles } from "lucide-react";
+import { X, Clock, CheckCircle2 } from "lucide-react";
 import {
   GoodNewsStory,
   MOUNIR_COIN_SRC,
@@ -109,7 +109,6 @@ export function StoryReaderSheet({
                   onClick={() => onClaim(story)}
                   className="w-full flex items-center justify-center gap-2.5 rounded-2xl bg-[#1A1A1A] text-[#FFFF32] hover:bg-neutral-800 active:scale-[0.98] transition px-5 py-3.5 text-sm font-black shadow-xl"
                 >
-                  <Sparkles className="w-4 h-4" />
                   <span>
                     {isAr
                       ? `أنهيت القراءة! احصل على +${story.coins} منير`
