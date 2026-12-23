@@ -81,6 +81,10 @@ export function Footer() {
 
   const isRTL = locale === "ar";
 
+  if (/^\/(en|ar)\/app(\/|$)/.test(pathname)) {
+    return null;
+  }
+
   return (
     <footer className={`border-t ${
       pathname.includes("/the-good-space") 

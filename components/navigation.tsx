@@ -226,6 +226,10 @@ export function Navigation({}: NavigationProps) {
     fetchCategories();
   }, [locale]);
 
+  if (/^\/(en|ar)\/app(\/|$)/.test(pathname || "")) {
+    return null;
+  }
+
   return (
     <header
       className={`fixed top-0 z-50 w-full transition-all duration-500 ease-in-out ${

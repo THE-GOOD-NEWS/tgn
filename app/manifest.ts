@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: "Good News",
     description:
       "Discover stories that matter, insights that inspire. Join our community of readers sharing positive stories.",
-    start_url: "/",
+    start_url: "/en/app",
     scope: "/",
     display: "standalone",
     orientation: "portrait",

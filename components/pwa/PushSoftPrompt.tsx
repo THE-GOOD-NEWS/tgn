@@ -3,6 +3,7 @@
 import React, { useEffect, useState, useRef } from "react";
 import { useSession } from "next-auth/react";
 import { useLocale } from "next-intl";
+import { usePathname } from "next/navigation";
 import { Bell, X, Sparkles, Loader2 } from "lucide-react";
 import {
   clearStoredEndpoint,
@@ -19,7 +20,9 @@ import {
 export function PushSoftPrompt() {
   const { data: session, status } = useSession();
   const locale = useLocale();
+  const pathname = usePathname() || "";
   const isAr = locale === "ar";
+  const isPwaAppRoute = /^\/(en|ar)\/app(\/|$)/.test(pathname);
 
   const [visible, setVisible] = useState(false);
   const [subscribing, setSubscribing] = useState(false);
@@ -149,7 +152,7 @@ export function PushSoftPrompt() {
     }
   };
 
-  if (!visible) return null;
+  if (!visible || isPwaAppRoute) return null;
 
   return (
     <div
