@@ -11,7 +11,13 @@ import { ImpactMetrics } from "./sections/tgmg/ImpactMetrics";
 import { TGMGCTA } from "./sections/tgmg/TGMGCTA";
 
 export const metadata: Metadata = {
-  title: "The Good Media Group (TGMG) | Youth Ecosystem & Media",
+  title: "The Good News | The Good Media Group (TGMG)",
+  applicationName: "The Good News",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "The Good News",
+  },
   description:
     "A modern youth online and offline ecosystem creating stories, communities, and experiences that drive impact across the MENA region.",
 };

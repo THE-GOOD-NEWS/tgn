@@ -12,7 +12,8 @@ import { headers } from "next/headers";
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "THE GOOD NEWS",
+  title: "The Good News",
+  applicationName: "The Good News",
   description:
     "Discover stories that matter, insights that inspire. Join our community of readers sharing positive stories.",
   keywords:
@@ -23,7 +24,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "THE GOOD NEWS",
+    title: "The Good News",
   },
   icons: {
     icon: [

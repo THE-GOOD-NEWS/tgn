@@ -10,6 +10,7 @@ import { AuthProvider } from "../providers/AuthProvider";
 import { Toaster } from "@/components/ui/sonner";
 import PopupManager from "./components/PopupManager";
 import { PushSoftPrompt } from "@/components/pwa/PushSoftPrompt";
+import { PwaStandaloneRedirect } from "@/components/pwa/PwaStandaloneRedirect";
 
 type Props = {
   children: React.ReactNode;
@@ -66,6 +67,7 @@ export default async function LocaleLayout({ children, params }: Props) {
     >
       <NextIntlClientProvider messages={messages}>
         <AuthProvider>
+          <PwaStandaloneRedirect />
           <Navigation />
           <div>{children}</div>
           <PopupManager />

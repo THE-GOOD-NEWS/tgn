@@ -37,6 +37,8 @@ export function PushSoftPrompt() {
     const init = async () => {
       if (typeof window === "undefined") return;
       const env = detectPushEnvironment();
+      // Only prompt for notifications inside the installed PWA (never on desktop/browser tabs)
+      if (!env.isStandalone) return;
       const storedEndpoint = getStoredEndpoint();
       const visitorId = getOrCreateVisitorId();
 

@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "THE GOOD NEWS",
-    short_name: "Good News",
+    name: "The Good News",
+    short_name: "The Good News",
     description:
       "Discover stories that matter, insights that inspire. Join our community of readers sharing positive stories.",
     start_url: "/en/app",
