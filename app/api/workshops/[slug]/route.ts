@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/utils/mongodb";
 import WorkshopModel from "@/app/modals/workshopModel";
 import WorkshopAttendanceRequestModel from "@/app/modals/workshopAttendanceRequestModel";
+import { expireStaleWorkshopPayments } from "@/lib/workshops/expire-stale-payments";
 
 type Props = {
   params: Promise<{ slug: string }>;
@@ -23,6 +24,11 @@ export async function GET(req: Request, { params }: Props) {
         { status: 404 }
       );
     }
+
+    // Lazily expire stale Kashier sessions before counting pending requests (throttled to every 2m)
+    await expireStaleWorkshopPayments().catch((err) =>
+      console.warn("[Workshop GET] Lazy expire error:", err)
+    );
 
     // Fetch counts of pending "available" requests for this workshop
     const pendingCount = await WorkshopAttendanceRequestModel.countDocuments({

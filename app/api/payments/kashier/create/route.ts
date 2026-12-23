@@ -7,6 +7,7 @@ import {
   createPaymentSession,
   isKashierConfigured,
 } from "@/lib/kashier";
+import { expireStaleWorkshopPayments } from "@/lib/workshops/expire-stale-payments";
 
 export const dynamic = "force-dynamic";
 
@@ -59,6 +60,11 @@ export async function POST(request: Request) {
     }
 
     await connectToDatabase();
+
+    // Lazily expire stale Kashier sessions before checking capacity (throttled to every 2m)
+    await expireStaleWorkshopPayments().catch((err) =>
+      console.warn("[Kashier Create] Lazy expire error:", err)
+    );
 
     const body = await request.json();
     const {
