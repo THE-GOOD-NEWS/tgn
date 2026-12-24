@@ -57,7 +57,8 @@ export function PwaFloatingNav() {
     },
     {
       href: `/${locale}/the-good-space`,
-      label: isAr ? "المساحة" : "Space",
+      // label: isAr ? "المساحة" : "Space",
+      label: "Good Space",
       icon: <Compass className="w-4 h-4" />,
       active: isGoodSpace,
     },
@@ -72,8 +73,8 @@ export function PwaFloatingNav() {
             ? "حسابي"
             : "Me"
           : isAr
-          ? "دخول"
-          : "Login",
+            ? "دخول"
+            : "Login",
       icon: <User className="w-4 h-4" />,
       active: isAccount,
     },
@@ -95,11 +96,10 @@ export function PwaFloatingNav() {
             <Link
               key={item.href}
               href={item.href}
-              className={`flex flex-col items-center justify-center gap-0.5 rounded-full px-3 py-2 transition-all active:scale-95 ${
-                item.active
+              className={`flex flex-col items-center justify-center gap-0.5 rounded-full px-3 py-2 transition-all active:scale-95 ${item.active
                   ? "bg-[#FFFF32] text-[#1A1A1A]"
                   : "text-[#F6EDDD]/80 hover:text-[#F6EDDD]"
-              }`}
+                }`}
             >
               {item.icon}
               <span className="text-[10px] font-extrabold leading-none">
@@ -125,11 +125,10 @@ export function PwaFloatingNav() {
             <Link
               key={item.href}
               href={item.href}
-              className={`flex flex-col items-center justify-center gap-0.5 rounded-full px-3 py-2 transition-all active:scale-95 ${
-                item.active
+              className={`flex flex-col items-center justify-center gap-0.5 rounded-full px-3 py-2 transition-all active:scale-95 ${item.active
                   ? "bg-[#FFFF32] text-[#1A1A1A]"
                   : "text-[#F6EDDD]/80 hover:text-[#F6EDDD]"
-              }`}
+                }`}
             >
               {item.icon}
               <span className="text-[10px] font-extrabold leading-none">

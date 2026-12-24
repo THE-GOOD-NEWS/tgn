@@ -32,6 +32,8 @@ import {
   Copy,
   Check,
   Coffee,
+  Bell,
+  BellOff,
 } from "lucide-react";
 import {
   DAILY_QUESTS,
@@ -50,6 +52,7 @@ import {
   detectPushEnvironment,
   getActiveBrowserSubscription,
   subscribeCurrentDevice,
+  unsubscribeCurrentDevice,
 } from "@/lib/push-client";
 import { PwaNotificationOnboarding } from "./PwaNotificationOnboarding";
 import { StoryReaderSheet } from "./StoryReaderSheet";
@@ -78,6 +81,11 @@ interface PwaState {
   redeemedRewardIds: string[];
   userStories: UserSubmittedStory[];
   appSharedOnce?: boolean;
+  notifPrefs: {
+    dailyGoodNews: boolean;
+    workshops: boolean;
+    streakReminders: boolean;
+  };
 }
 
 const DEFAULT_STATE: PwaState = {
@@ -90,6 +98,11 @@ const DEFAULT_STATE: PwaState = {
   redeemedRewardIds: [],
   userStories: [],
   appSharedOnce: false,
+  notifPrefs: {
+    dailyGoodNews: true,
+    workshops: true,
+    streakReminders: true,
+  },
 };
 
 export function PwaAppShell() {
@@ -118,13 +131,16 @@ export function PwaAppShell() {
   >("kindness");
   const [submittingStory, setSubmittingStory] = useState(false);
 
-  // First-launch push notification onboarding (Settings push card removed per request)
+  // Push notification state (onboarding + Settings toggle & categories, no test button)
   const [pushEnv, setPushEnv] = useState({
     isIOS: false,
     isStandalone: false,
     isPushSupported: false,
     needsIOSInstall: false,
   });
+  const [isSubscribed, setIsSubscribed] = useState(false);
+  const [permission, setPermission] = useState<string>("default");
+  const [notifLoading, setNotifLoading] = useState(true);
   const [notifBusy, setNotifBusy] = useState(false);
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [onboardingError, setOnboardingError] = useState<string | null>(null);
@@ -165,6 +181,10 @@ export function PwaAppShell() {
           userStories: Array.isArray(parsed?.userStories)
             ? parsed.userStories
             : [],
+          notifPrefs: {
+            ...DEFAULT_STATE.notifPrefs,
+            ...(parsed?.notifPrefs || {}),
+          },
         });
       }
     } catch {
@@ -182,13 +202,46 @@ export function PwaAppShell() {
     }
   }, [state, hydrated]);
 
-  // Check push status for first-launch onboarding
+  // Check push status for onboarding and Settings toggle
   const refreshPushState = useCallback(async () => {
     const env = detectPushEnvironment();
     setPushEnv(env);
+    if (typeof window !== "undefined" && "Notification" in window) {
+      setPermission(Notification.permission);
+    }
     const sub = await getActiveBrowserSubscription();
+    setIsSubscribed(Boolean(sub));
+    setNotifLoading(false);
     return { env, subscribed: Boolean(sub) };
   }, []);
+
+  const handleToggleNotifications = async () => {
+    setNotifBusy(true);
+    try {
+      if (isSubscribed) {
+        await unsubscribeCurrentDevice("User toggled off in PWA Settings");
+        await refreshPushState();
+        toast.success(
+          isAr ? "تم إيقاف الإشعارات" : "Notifications turned off"
+        );
+      } else {
+        await subscribeCurrentDevice(locale);
+        await refreshPushState();
+        toast.success(
+          isAr ? "تم تفعيل الإشعارات ☀️" : "Notifications turned on ☀️"
+        );
+      }
+    } catch (err: any) {
+      toast.error(
+        err?.message ||
+          (isAr
+            ? "تعذر تحديث إعدادات الإشعارات"
+            : "Could not update notifications")
+      );
+    } finally {
+      setNotifBusy(false);
+    }
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -1275,7 +1328,7 @@ export function PwaAppShell() {
               </motion.div>
             )}
 
-            {/* ───────────────── SETTINGS TAB (NO PUSH NOTIFICATIONS) ───────────────── */}
+            {/* ───────────────── SETTINGS TAB ───────────────── */}
             {tab === "settings" && (
               <motion.div
                 key="settings"
@@ -1355,6 +1408,160 @@ export function PwaAppShell() {
                       </div>
                     </>
                   )}
+                </div>
+
+                {/* Notifications Toggle & Categories (no test notification button) */}
+                <div className="rounded-[1.85rem] bg-white/95 border border-black/5 p-5 shadow-sm space-y-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-start gap-3">
+                      <div
+                        className={`h-11 w-11 rounded-2xl flex items-center justify-center shrink-0 ${
+                          isSubscribed
+                            ? "bg-emerald-100 text-emerald-700"
+                            : "bg-[#FF9ACC]/45 text-[#1A1A1A]"
+                        }`}
+                      >
+                        {isSubscribed ? (
+                          <Bell className="w-5 h-5" />
+                        ) : (
+                          <BellOff className="w-5 h-5" />
+                        )}
+                      </div>
+                      <div>
+                        <h3 className="text-sm font-black">
+                          {isAr ? "الإشعارات" : "Notifications"}
+                        </h3>
+                        <p className="text-[11px] text-neutral-600 mt-0.5">
+                          {isSubscribed
+                            ? isAr
+                              ? "مفعّلة على الجهاز ده"
+                              : "Enabled on this device"
+                            : isAr
+                            ? "مقفولة حالياً — فعّلها لو حابب"
+                            : "Currently turned off"}
+                        </p>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={isSubscribed}
+                      disabled={notifBusy || notifLoading}
+                      onClick={handleToggleNotifications}
+                      className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors ${
+                        isSubscribed ? "bg-[#9966FF]" : "bg-black/20"
+                      } disabled:opacity-50`}
+                    >
+                      <span
+                        className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
+                          isSubscribed
+                            ? isAr
+                              ? "-translate-x-6"
+                              : "translate-x-6"
+                            : isAr
+                            ? "-translate-x-1"
+                            : "translate-x-1"
+                        }`}
+                      />
+                    </button>
+                  </div>
+
+                  {pushEnv.needsIOSInstall && (
+                    <p className="rounded-xl bg-amber-50 border border-amber-200 p-3 text-[11px] text-amber-900">
+                      {isAr
+                        ? "على iPhone: اضغط Share ثم Add to Home Screen وافتح التطبيق لتفعيل الإشعارات."
+                        : "On iPhone/iPad: tap Share → Add to Home Screen, then open the installed app to enable notifications."}
+                    </p>
+                  )}
+
+                  {permission === "denied" && (
+                    <p className="rounded-xl bg-red-50 border border-red-200 p-3 text-[11px] text-red-700">
+                      {isAr
+                        ? "تم حظر الإشعارات من إعدادات المتصفح. اسمح بها ثم أعد التحميل."
+                        : "Notifications are blocked in your browser/device settings. Please allow them and reload."}
+                    </p>
+                  )}
+
+                  <div className="pt-3 border-t border-black/5 space-y-3">
+                    <p className="text-[10px] font-black uppercase tracking-wider text-neutral-500">
+                      {isAr ? "أنواع الإشعارات" : "Notification Categories"}
+                    </p>
+                    {(
+                      [
+                        {
+                          key: "dailyGoodNews",
+                          label: isAr ? "أخبار اليوم الإيجابية" : "Daily Good News",
+                          desc: isAr
+                            ? "ستوري حلوة كل يوم مع عملات منير"
+                            : "Daily uplifting stories with Mounir coins",
+                        },
+                        {
+                          key: "workshops",
+                          label: isAr ? "ورش وعروض الشركاء" : "Workshops & Partner Offers",
+                          desc: isAr
+                            ? "مواعيد الورش وعروض القهوة الجديدة"
+                            : "New workshops & partner coffee deals",
+                        },
+                        {
+                          key: "streakReminders",
+                          label: isAr ? "تذكير الستريك" : "Streak Reminders",
+                          desc: isAr
+                            ? "تذكير خفيف عشان الستريك ميفصلش"
+                            : "Chill nudge to keep your streak going",
+                        },
+                      ] as const
+                    ).map((item) => {
+                      const checked = state.notifPrefs[item.key];
+                      return (
+                        <div
+                          key={item.key}
+                          className={`flex items-center justify-between gap-3 ${
+                            !isSubscribed ? "opacity-50" : ""
+                          }`}
+                        >
+                          <div>
+                            <p className="text-xs font-bold">{item.label}</p>
+                            <p className="text-[11px] text-neutral-500">
+                              {item.desc}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            role="switch"
+                            aria-checked={checked}
+                            disabled={!isSubscribed}
+                            onClick={() =>
+                              setState((prev) => ({
+                                ...prev,
+                                notifPrefs: {
+                                  ...prev.notifPrefs,
+                                  [item.key]: !prev.notifPrefs[item.key],
+                                },
+                              }))
+                            }
+                            className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
+                              checked && isSubscribed
+                                ? "bg-[#FF9ACC]"
+                                : "bg-black/15"
+                            } disabled:cursor-not-allowed`}
+                          >
+                            <span
+                              className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
+                                checked
+                                  ? isAr
+                                    ? "-translate-x-6"
+                                    : "translate-x-6"
+                                  : isAr
+                                  ? "-translate-x-1"
+                                  : "translate-x-1"
+                              }`}
+                            />
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
 
                 {/* Language & Utility */}
