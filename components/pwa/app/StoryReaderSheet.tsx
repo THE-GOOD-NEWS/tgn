@@ -95,37 +95,8 @@ export function StoryReaderSheet({
               </div>
             </div>
 
-            {/* Bottom Actions Bar: Claim + Share for Points */}
+            {/* Bottom Actions Bar: Claim Reading Points */}
             <div className="border-t border-black/10 bg-white/90 backdrop-blur-md px-5 pt-4 pb-6 space-y-2.5">
-              {/* Share Story for Mounir Points */}
-              <button
-                type="button"
-                onClick={() => onShare(story)}
-                className={`w-full flex items-center justify-center gap-2 rounded-2xl px-4 py-3 text-xs font-black transition active:scale-[0.98] ${
-                  isShared
-                    ? "bg-[#9966FF]/15 text-[#6D28D9] border border-[#9966FF]/30"
-                    : "bg-[#FF9ACC] hover:bg-[#ff85c0] text-[#1A1A1A] shadow-sm"
-                }`}
-              >
-                <Share2 className="w-4 h-4" />
-                <span>
-                  {isShared
-                    ? isAr
-                      ? "شير تاني مع صحابك 💌 (استلمت النقاط)"
-                      : "Share again with friends 💌 (Bonus claimed)"
-                    : isAr
-                    ? `شير القصة وخد +${story.shareCoins} منير`
-                    : `Share story & grab +${story.shareCoins} Mounir`}
-                </span>
-                {!isShared && (
-                  <img
-                    src={MOUNIR_COIN_SRC}
-                    alt="Mounir"
-                    className="h-5 w-5 object-contain"
-                  />
-                )}
-              </button>
-
               {/* Claim Reading Points */}
               {isClaimed ? (
                 <div className="flex items-center justify-center gap-2 rounded-2xl bg-emerald-100 border border-emerald-200 px-5 py-3.5 text-sm font-black text-emerald-800">

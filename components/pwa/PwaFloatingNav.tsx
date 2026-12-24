@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { useLocale } from "next-intl";
 import { useSession } from "next-auth/react";
 import { toast } from "sonner";
-import { Home, Newspaper, Compass, User, Share2 } from "lucide-react";
+import { Home, Newspaper, Compass, User, Pencil } from "lucide-react";
 
 /**
  * Persistent floating bottom navigation dock shown ONLY when:
@@ -38,26 +38,8 @@ export function PwaFloatingNav() {
   const isGoodSpace = /^\/(en|ar)\/the-good-space(\/|$)/.test(pathname);
   const isAccount = /^\/(en|ar)\/(account|auth)(\/|$)/.test(pathname);
 
-  const handleShare = async () => {
-    const shareUrl = window.location.href;
-    const shareData = {
-      title: isAr ? "ذا جود نيوز" : "The Good News",
-      text: isAr
-        ? "شوف القصة الحلوة دي على ذا جود نيوز!"
-        : "Check out this good news story!",
-      url: shareUrl,
-    };
-
-    try {
-      if (navigator.share) {
-        await navigator.share(shareData);
-      } else if (navigator.clipboard) {
-        await navigator.clipboard.writeText(shareUrl);
-        toast.success(isAr ? "اتنسخ اللينك! شيره بقى" : "Link copied! Share it");
-      }
-    } catch {
-      // user cancelled share sheet
-    }
+  const handleShare = () => {
+    window.location.href = `/${locale}/app?share=1`;
   };
 
   const items = [
@@ -109,7 +91,7 @@ export function PwaFloatingNav() {
         style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
       >
         <div className="flex items-center justify-around rounded-full bg-[#1A1A1A]/95 backdrop-blur-xl px-2 py-2 shadow-2xl border border-white/10">
-          {items.map((item) => (
+          {items.slice(0, 2).map((item) => (
             <Link
               key={item.href}
               href={item.href}
@@ -126,18 +108,35 @@ export function PwaFloatingNav() {
             </Link>
           ))}
 
-          {/* Share button */}
+          {/* Center Instagram-style Share/Post Story button — matches dock color */}
           <button
             type="button"
             onClick={handleShare}
-            aria-label={isAr ? "شير" : "Share"}
-            className="flex flex-col items-center justify-center gap-0.5 rounded-full bg-[#FF9ACC] text-[#1A1A1A] px-3 py-2 transition-all active:scale-95 shadow-sm"
+            aria-label={isAr ? "شارك قصتك" : "Share your story"}
+            className="flex flex-col items-center justify-center gap-0.5 rounded-full text-[#F6EDDD]/80 hover:text-[#F6EDDD] px-3 py-2 transition-all active:scale-95"
           >
-            <Share2 className="w-4 h-4" />
+            <Pencil className="w-4 h-4 stroke-[2.2]" />
             <span className="text-[10px] font-extrabold leading-none">
-              {isAr ? "شير" : "Share"}
+              {isAr ? "احكي" : "Share"}
             </span>
           </button>
+
+          {items.slice(2).map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={`flex flex-col items-center justify-center gap-0.5 rounded-full px-3 py-2 transition-all active:scale-95 ${
+                item.active
+                  ? "bg-[#FFFF32] text-[#1A1A1A]"
+                  : "text-[#F6EDDD]/80 hover:text-[#F6EDDD]"
+              }`}
+            >
+              {item.icon}
+              <span className="text-[10px] font-extrabold leading-none">
+                {item.label}
+              </span>
+            </Link>
+          ))}
         </div>
       </nav>
     </>

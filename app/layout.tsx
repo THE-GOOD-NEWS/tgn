@@ -54,6 +54,27 @@ export const viewport: Viewport = {
   themeColor: "#F6EDDD",
 };
 
+const STANDALONE_BOOT_SCRIPT = `
+(function() {
+  try {
+    var isStandalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+    if (!isStandalone) return;
+    document.documentElement.style.backgroundColor = '#F6EDDD';
+    var params = new URLSearchParams(window.location.search);
+    if (params.get('web') === '1') {
+      sessionStorage.setItem('tgn_allow_web', '1');
+      return;
+    }
+    if (sessionStorage.getItem('tgn_allow_web') === '1') return;
+    var p = window.location.pathname;
+    if (p === '/' || p === '/en' || p === '/en/' || p === '/ar' || p === '/ar/') {
+      var locale = p.indexOf('/ar') === 0 ? 'ar' : 'en';
+      window.location.replace('/' + locale + '/app');
+    }
+  } catch (e) {}
+})();
+`;
+
 // export function generateStaticParams() {
 //   return routing.locales.map((locale) => ({ locale }));
 // }
@@ -72,6 +93,7 @@ export default async function RootLayout({
   return (
     <html lang={locale} dir={isRTL ? "rtl" : "ltr"} suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: STANDALONE_BOOT_SCRIPT }} />
         <ThemeScript />
       </head>
       <body className={fontClass} suppressHydrationWarning>

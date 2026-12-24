@@ -25,6 +25,7 @@ import {
   LogOut,
   UserPlus,
   Share2,
+  Pencil,
   Lock,
   X,
   Sparkles,
@@ -56,6 +57,17 @@ import { PwaSplashLoader } from "./PwaSplashLoader";
 
 type TabId = "home" | "stories" | "rewards" | "settings";
 
+interface UserSubmittedStory {
+  id: string;
+  title: string;
+  body: string;
+  author: string;
+  category: "community" | "science" | "nature" | "kindness";
+  createdAt: string;
+}
+
+const USER_STORY_REWARD_COINS = 15;
+
 interface PwaState {
   balance: number;
   totalEarned: number;
@@ -64,6 +76,7 @@ interface PwaState {
   sharedStoryIds: string[];
   claimedQuestIds: string[];
   redeemedRewardIds: string[];
+  userStories: UserSubmittedStory[];
   appSharedOnce?: boolean;
 }
 
@@ -75,6 +88,7 @@ const DEFAULT_STATE: PwaState = {
   sharedStoryIds: [],
   claimedQuestIds: [],
   redeemedRewardIds: [],
+  userStories: [],
   appSharedOnce: false,
 };
 
@@ -95,6 +109,15 @@ export function PwaAppShell() {
   const [showShareSheet, setShowShareSheet] = useState(false);
   const [copiedCodeId, setCopiedCodeId] = useState<string | null>(null);
 
+  // User Story submission form state
+  const [storyTitle, setStoryTitle] = useState("");
+  const [storyBody, setStoryBody] = useState("");
+  const [storyAuthor, setStoryAuthor] = useState("");
+  const [storyCategory, setStoryCategory] = useState<
+    "community" | "science" | "nature" | "kindness"
+  >("kindness");
+  const [submittingStory, setSubmittingStory] = useState(false);
+
   // First-launch push notification onboarding (Settings push card removed per request)
   const [pushEnv, setPushEnv] = useState({
     isIOS: false,
@@ -106,9 +129,15 @@ export function PwaAppShell() {
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [onboardingError, setOnboardingError] = useState<string | null>(null);
 
-  // Hide creamy HeroGif splash after initial paint
+  // Hide creamy HeroGif splash after initial paint + open share sheet if ?share=1
   useEffect(() => {
     const timer = setTimeout(() => setShowSplash(false), 1400);
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("share") === "1") {
+        setShowShareSheet(true);
+      }
+    }
     return () => clearTimeout(timer);
   }, []);
 
@@ -132,6 +161,9 @@ export function PwaAppShell() {
             : [],
           redeemedRewardIds: Array.isArray(parsed?.redeemedRewardIds)
             ? parsed.redeemedRewardIds
+            : [],
+          userStories: Array.isArray(parsed?.userStories)
+            ? parsed.userStories
             : [],
         });
       }
@@ -255,33 +287,55 @@ export function PwaAppShell() {
     }
   };
 
-  const handleShareApp = async () => {
-    const shareUrl = `${window.location.origin}/${locale}/app`;
-    const title = isAr ? "تطبيق ذا جود نيوز" : "The Good News App";
-    const text = isAr
-      ? "تعالى معايا على ذا جود نيوز! أخبار حلوة، عملات منير، وعروض قهوة ببلاش ☕☀️"
-      : "Come vibe on The Good News! Daily good stories, Mounir coins & free coffee perks ☕☀️";
-
-    const shared = await performNativeShare(title, text, shareUrl);
-    if (!shared) return;
-
-    if (!state.appSharedOnce) {
-      setState((prev) => ({
-        ...prev,
-        balance: prev.balance + 10,
-        totalEarned: prev.totalEarned + 10,
-        appSharedOnce: true,
-      }));
-      triggerCoinBurst(10);
-      toast.success(
-        isAr ? "أسطورة! خدت +10 منير على الشير 🎉" : "Legend! +10 Mounir for sharing 🎉"
+  const handleSubmitUserStory = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanTitle = storyTitle.trim();
+    const cleanBody = storyBody.trim();
+    if (!cleanTitle || cleanBody.length < 10) {
+      toast.error(
+        isAr
+          ? "اكتب عنوان وقصة بسيطة (١٠ حروف على الأقل) عشان تكسب النقاط"
+          : "Add a title & at least a short story (10+ characters) to earn points"
       );
-    } else {
-      toast.success(
-        isAr ? "مشكور يا جميل على الشير 💛" : "Thanks for inviting friends 💛"
-      );
+      return;
     }
+
+    setSubmittingStory(true);
+    const displayAuthor =
+      storyAuthor.trim() ||
+      session?.user?.firstName ||
+      session?.user?.name ||
+      (isAr ? "حد رايق من المجتمع" : "Community Member");
+
+    const newStory: UserSubmittedStory = {
+      id: `user-${Date.now()}`,
+      title: cleanTitle,
+      body: cleanBody,
+      author: displayAuthor,
+      category: storyCategory,
+      createdAt: new Date().toISOString(),
+    };
+
+    setState((prev) => ({
+      ...prev,
+      balance: prev.balance + USER_STORY_REWARD_COINS,
+      totalEarned: prev.totalEarned + USER_STORY_REWARD_COINS,
+      userStories: [newStory, ...prev.userStories],
+    }));
+
+    setStoryTitle("");
+    setStoryBody("");
+    setStoryAuthor("");
+    setStoryCategory("kindness");
+    setSubmittingStory(false);
     setShowShareSheet(false);
+    setTab("stories");
+    triggerCoinBurst(USER_STORY_REWARD_COINS);
+    toast.success(
+      isAr
+        ? `تسلم إيدك! قصتك وصلت وهتتراجع من الأدمن الأول وخدت +${USER_STORY_REWARD_COINS} منير 🎉`
+        : `Awesome! Your story is submitted for admin review & you earned +${USER_STORY_REWARD_COINS} Mounir 🎉`
+    );
   };
 
   const handleClaimQuest = (questId: string, coins: number) => {
@@ -504,7 +558,7 @@ export function PwaAppShell() {
                 <img
                   src={MOUNIR_COIN_SRC}
                   alt="Mounir"
-                  className="h-5 w-5 object-contain"
+                  className="h-6 w-6 object-contain"
                 />
                 <span>{state.balance}</span>
               </motion.button>
@@ -536,7 +590,7 @@ export function PwaAppShell() {
                         <img
                           src={MOUNIR_COIN_SRC}
                           alt="Mounir"
-                          className="h-4 w-4 object-contain"
+                          className="h-5 w-5 object-contain"
                         />
                         {isAr
                           ? `اقرأ وخد +${featuredStory.coins} منير`
@@ -561,7 +615,7 @@ export function PwaAppShell() {
                       <button
                         type="button"
                         onClick={() => setActiveStory(featuredStory)}
-                        className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-2xl bg-[#FF9ACC] hover:bg-[#ff85c0] text-[#1A1A1A] px-4 py-2.5 text-xs font-black shadow-md active:scale-95 transition"
+                        className="w-full inline-flex items-center justify-center gap-1.5 rounded-2xl bg-[#FF9ACC] hover:bg-[#ff85c0] text-[#1A1A1A] px-4 py-2.5 text-xs font-black shadow-md active:scale-95 transition"
                       >
                         <span>
                           {state.claimedStoryIds.includes(featuredStory.id)
@@ -576,19 +630,6 @@ export function PwaAppShell() {
                           className={`w-4 h-4 ${isAr ? "rotate-180" : ""}`}
                         />
                       </button>
-
-                      <button
-                        type="button"
-                        onClick={() => handleShareStory(featuredStory)}
-                        className="inline-flex items-center justify-center gap-1.5 rounded-2xl bg-white/15 hover:bg-white/25 text-[#FFFF32] px-3.5 py-2.5 text-xs font-black active:scale-95 transition"
-                      >
-                        <Share2 className="w-4 h-4" />
-                        <span>
-                          {isAr
-                            ? `+${featuredStory.shareCoins}`
-                            : `+${featuredStory.shareCoins}`}
-                        </span>
-                      </button>
                     </div>
                   </div>
                 </div>
@@ -601,11 +642,11 @@ export function PwaAppShell() {
                 >
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="h-12 w-12 shrink-0 rounded-2xl bg-[#FFFF32]/55 border border-black/10 flex items-center justify-center">
+                      <div className="h-14 w-14 shrink-0 rounded-2xl bg-[#F6EDDD] border border-black/10 overflow-hidden shadow-sm">
                         <img
-                          src={MOUNIR_COIN_SRC}
-                          alt="Mounir"
-                          className="h-9 w-9 object-contain"
+                          src={levelInfo.image}
+                          alt={levelInfo.name}
+                          className="h-full w-full object-cover"
                         />
                       </div>
                       <div className="min-w-0">
@@ -764,14 +805,20 @@ export function PwaAppShell() {
                       >
                         <div className="flex items-center justify-between gap-2">
                           <div
-                            className="h-11 w-11 rounded-2xl flex items-center justify-center overflow-hidden border border-black/5 p-1.5 shrink-0"
+                            className={`h-14 w-14 rounded-2xl flex items-center justify-center overflow-hidden border border-black/10 shrink-0 ${
+                              partner.logo?.includes("/rewards/") ? "p-0" : "p-1.5"
+                            }`}
                             style={{ backgroundColor: `${partner.accentColor}40` }}
                           >
                             {partner.logo ? (
                               <img
                                 src={partner.logo}
                                 alt={isAr ? partner.name.ar : partner.name.en}
-                                className="h-full w-full object-contain"
+                                className={`h-full w-full ${
+                                  partner.logo.includes("/rewards/")
+                                    ? "object-cover"
+                                    : "object-contain"
+                                }`}
                               />
                             ) : (
                               <span className="text-xl">{partner.emoji}</span>
@@ -880,6 +927,41 @@ export function PwaAppShell() {
                   ))}
                 </div>
 
+                {/* User Submitted Community Stories */}
+                {state.userStories.length > 0 && (
+                  <section className="space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-xs font-black uppercase tracking-wider text-[#9966FF]">
+                        {isAr ? "قصصكم الحلوة 💌" : "Community Stories 💌"}
+                      </h3>
+                      <span className="rounded-full bg-[#FF9ACC]/40 px-2 py-0.5 text-[10px] font-black text-[#1A1A1A]">
+                        {state.userStories.length}
+                      </span>
+                    </div>
+                    {state.userStories.map((uStory) => (
+                      <div
+                        key={uStory.id}
+                        className="rounded-[1.65rem] bg-gradient-to-br from-[#FF9ACC]/20 to-[#FFFF32]/20 border border-black/10 p-4 shadow-sm space-y-1.5"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="rounded-full bg-amber-100 text-amber-800 px-2.5 py-0.5 text-[10px] font-black">
+                            {isAr ? "قيد المراجعة" : "Pending review"}
+                          </span>
+                          <span className="text-[10px] font-bold text-neutral-500">
+                            {uStory.author}
+                          </span>
+                        </div>
+                        <h4 className="text-sm font-black leading-snug">
+                          {uStory.title}
+                        </h4>
+                        <p className="text-xs text-neutral-700 leading-relaxed">
+                          {uStory.body}
+                        </p>
+                      </div>
+                    ))}
+                  </section>
+                )}
+
                 {/* Story Cards */}
                 <div className="space-y-3.5">
                   {filteredStories.map((story) => {
@@ -918,7 +1000,7 @@ export function PwaAppShell() {
                                 <img
                                   src={MOUNIR_COIN_SRC}
                                   alt=""
-                                  className="h-3.5 w-3.5 object-contain"
+                                  className="h-4 w-4 object-contain"
                                 />
                                 +{story.coins}
                               </span>
@@ -933,33 +1015,12 @@ export function PwaAppShell() {
                           </p>
                         </button>
 
-                        {/* Quick Share Row */}
                         <div className="flex items-center justify-between pt-2 border-t border-black/5">
                           <span className="text-[10px] font-bold text-neutral-400">
                             {isAr
                               ? story.publishedLabel.ar
                               : story.publishedLabel.en}
                           </span>
-                          <button
-                            type="button"
-                            onClick={() => handleShareStory(story)}
-                            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[10px] font-black transition active:scale-95 ${
-                              shared
-                                ? "bg-[#9966FF]/15 text-[#6D28D9]"
-                                : "bg-[#FF9ACC]/55 hover:bg-[#FF9ACC] text-[#1A1A1A]"
-                            }`}
-                          >
-                            <Share2 className="w-3 h-3" />
-                            <span>
-                              {shared
-                                ? isAr
-                                  ? "شير تاني"
-                                  : "Share again"
-                                : isAr
-                                ? `شير وخد +${story.shareCoins}`
-                                : `Share +${story.shareCoins}`}
-                            </span>
-                          </button>
                         </div>
                       </div>
                     );
@@ -1032,12 +1093,20 @@ export function PwaAppShell() {
                           <div className="flex items-center justify-between gap-3">
                             <div className="flex items-center gap-3 min-w-0">
                               <div
-                                className="h-13 w-13 shrink-0 rounded-2xl flex items-center justify-center text-2xl border border-black/5 p-2.5"
+                                className="h-16 w-16 shrink-0 rounded-2xl flex items-center justify-center text-2xl border border-black/10 overflow-hidden"
                                 style={{
                                   backgroundColor: `${reward.accentColor}45`,
                                 }}
                               >
-                                {reward.emoji}
+                                {reward.image ? (
+                                  <img
+                                    src={reward.image}
+                                    alt={isAr ? reward.title.ar : reward.title.en}
+                                    className="h-full w-full object-cover"
+                                  />
+                                ) : (
+                                  reward.emoji
+                                )}
                               </div>
                               <div className="min-w-0">
                                 <div className="flex items-center gap-1.5 flex-wrap">
@@ -1142,10 +1211,24 @@ export function PwaAppShell() {
                         >
                           <div className="flex items-center gap-3 min-w-0">
                             <div
-                              className="h-12 w-12 shrink-0 rounded-2xl flex items-center justify-center text-2xl border border-black/5"
+                              className={`h-14 w-14 shrink-0 rounded-2xl flex items-center justify-center text-2xl border border-black/10 overflow-hidden ${
+                                reward.id === "reward-badge" ? "p-1.5" : "p-0"
+                              }`}
                               style={{ backgroundColor: `${reward.accentColor}45` }}
                             >
-                              {reward.emoji}
+                              {reward.image ? (
+                                <img
+                                  src={reward.image}
+                                  alt={isAr ? reward.title.ar : reward.title.en}
+                                  className={`h-full w-full ${
+                                    reward.id === "reward-badge"
+                                      ? "object-contain"
+                                      : "object-cover"
+                                  }`}
+                                />
+                              ) : (
+                                reward.emoji
+                              )}
                             </div>
                             <div className="min-w-0">
                               <p className="text-xs font-black leading-snug">
@@ -1178,7 +1261,7 @@ export function PwaAppShell() {
                                 <img
                                   src={MOUNIR_COIN_SRC}
                                   alt=""
-                                  className="h-3.5 w-3.5 object-contain"
+                                  className="h-4 w-4 object-contain"
                                 />
                                 <span>{reward.cost}</span>
                               </>
@@ -1328,7 +1411,7 @@ export function PwaAppShell() {
                 </div>
 
                 <Link
-                  href={`/${locale}`}
+                  href={`/${locale}?web=1`}
                   className="block text-center text-xs font-black text-[#9966FF] hover:underline py-2"
                 >
                   {isAr ? "افتح الموقع الكامل 🌐" : "Open Full Website 🌐"}
@@ -1345,7 +1428,7 @@ export function PwaAppShell() {
           style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
         >
           <div className="flex items-center justify-around rounded-full bg-[#1A1A1A]/95 backdrop-blur-xl px-1.5 py-2 shadow-2xl border border-white/10">
-            {navItems.map((item) => {
+            {navItems.slice(0, 2).map((item) => {
               const active = tab === item.id;
               return (
                 <button
@@ -1373,18 +1456,59 @@ export function PwaAppShell() {
               );
             })}
 
-            {/* Floating Share Button */}
+            {/* Center Instagram-style Share/Post Story Button */}
             <button
               type="button"
               onClick={() => setShowShareSheet(true)}
-              aria-label={isAr ? "شير واكسب نقاط" : "Share for points"}
-              className="relative flex flex-col items-center justify-center gap-0.5 rounded-full bg-[#FF9ACC] hover:bg-[#ff85c0] text-[#1A1A1A] px-3 py-2 shadow-md transition active:scale-95"
+              aria-label={isAr ? "شارك قصتك واكسب نقاط" : "Share your story for points"}
+              className={`relative flex flex-col items-center justify-center gap-0.5 rounded-full px-3 py-2 transition-all active:scale-95 ${
+                showShareSheet
+                  ? "text-[#1A1A1A]"
+                  : "text-[#F6EDDD]/75 hover:text-[#F6EDDD]"
+              }`}
             >
-              <Share2 className="w-5 h-5" />
-              <span className="text-[10px] font-black leading-none">
-                {isAr ? "شير" : "Share"}
+              {showShareSheet && (
+                <motion.span
+                  layoutId="pwa-active-pill"
+                  transition={{ type: "spring", stiffness: 360, damping: 28 }}
+                  className="absolute inset-0 rounded-full bg-[#FFFF32]"
+                />
+              )}
+              <span className="relative z-10">
+                <Pencil className="w-5 h-5 stroke-[2.2]" />
+              </span>
+              <span className="relative z-10 text-[10px] font-extrabold leading-none">
+                {isAr ? "احكي" : "Share"}
               </span>
             </button>
+
+            {navItems.slice(2).map((item) => {
+              const active = tab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setTab(item.id)}
+                  className={`relative flex flex-col items-center justify-center gap-0.5 rounded-full px-3 py-2 transition-all active:scale-95 ${
+                    active
+                      ? "text-[#1A1A1A]"
+                      : "text-[#F6EDDD]/75 hover:text-[#F6EDDD]"
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="pwa-active-pill"
+                      transition={{ type: "spring", stiffness: 360, damping: 28 }}
+                      className="absolute inset-0 rounded-full bg-[#FFFF32]"
+                    />
+                  )}
+                  <span className="relative z-10">{item.icon}</span>
+                  <span className="relative z-10 text-[10px] font-extrabold leading-none">
+                    {item.label}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </nav>
 
@@ -1450,15 +1574,12 @@ export function PwaAppShell() {
                       >
                         <div className="flex items-center justify-between gap-3">
                           <div className="flex items-center gap-3 min-w-0">
-                            <div
-                              className="h-12 w-12 shrink-0 rounded-2xl flex items-center justify-center text-2xl border border-black/10"
-                              style={{
-                                backgroundColor: reached
-                                  ? `${lvl.accentColor}60`
-                                  : "#e5e5e5",
-                              }}
-                            >
-                              {reached ? lvl.emoji : <Lock className="w-5 h-5 text-neutral-500" />}
+                            <div className="relative h-16 w-16 shrink-0 rounded-2xl border border-black/10 overflow-hidden bg-[#F6EDDD] shadow-sm">
+                              <img
+                                src={lvl.image}
+                                alt={isAr ? lvl.name.ar : lvl.name.en}
+                                className="h-full w-full object-cover"
+                              />
                             </div>
                             <div className="min-w-0">
                               <div className="flex items-center gap-1.5 flex-wrap">
@@ -1507,7 +1628,7 @@ export function PwaAppShell() {
           )}
         </AnimatePresence>
 
-        {/* Quick SHARE Bottom Sheet (opened from bottom floating Share button) */}
+        {/* SHARE YOUR STORY Bottom Sheet (opened from bottom floating Share button) */}
         <AnimatePresence>
           {showShareSheet && (
             <motion.div
@@ -1524,7 +1645,7 @@ export function PwaAppShell() {
                 exit={{ y: "100%" }}
                 transition={{ type: "spring", stiffness: 280, damping: 28 }}
                 onClick={(e) => e.stopPropagation()}
-                className="relative w-full max-w-md rounded-t-[2.25rem] bg-[#F6EDDD] text-[#1A1A1A] p-6 pb-8 shadow-2xl border-t-2 border-black/10 space-y-4"
+                className="relative w-full max-w-md max-h-[88vh] overflow-y-auto rounded-t-[2.25rem] bg-[#F6EDDD] text-[#1A1A1A] p-6 pb-8 shadow-2xl border-t-2 border-black/10 space-y-4"
               >
                 <div className="flex justify-center -mt-2 pb-1">
                   <div className="h-1.5 w-12 rounded-full bg-black/15" />
@@ -1532,78 +1653,139 @@ export function PwaAppShell() {
 
                 <div className="flex items-start justify-between gap-2">
                   <div>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#FFFF32] px-2.5 py-0.5 text-[10px] font-black text-[#1A1A1A] mb-1.5">
+                      <img
+                        src={MOUNIR_COIN_SRC}
+                        alt=""
+                        className="h-4 w-4 object-contain"
+                      />
+                      {isAr
+                        ? `+${USER_STORY_REWARD_COINS} منير على قصتك`
+                        : `+${USER_STORY_REWARD_COINS} Mounir for your story`}
+                    </span>
                     <h2 className="text-lg font-black">
                       {isAr
-                        ? "شير الفايب الحلو وخد منير! 💌"
-                        : "Share good vibes & earn! 💌"}
+                        ? "احكيلنا حاجة حلوة حصلتلك! ☀️"
+                        : "Share your good news story! ☀️"}
                     </h2>
                     <p className="text-xs text-neutral-600 mt-0.5">
                       {isAr
-                        ? "كل شير بيفرق مع صحابك وبيديك عملات منير."
-                        : "Spread the positivity and stack bonus Mounir coins."}
+                        ? "شارك قصتك أو موقف حلو مع المجتمع وخد عملات منير."
+                        : "Tell the community something good that happened & grab Mounir coins."}
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => setShowShareSheet(false)}
-                    className="flex h-8 w-8 items-center justify-center rounded-full bg-white/85 shadow-sm"
+                    aria-label={isAr ? "إغلاق" : "Close"}
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/85 shadow-sm"
                   >
                     <X className="w-4 h-4" />
                   </button>
                 </div>
 
-                <div className="space-y-2.5">
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      await handleShareStory(featuredStory);
-                      setShowShareSheet(false);
-                    }}
-                    className="w-full flex items-center justify-between gap-3 rounded-2xl bg-white p-4 border border-black/5 shadow-sm active:scale-[0.98] transition text-start"
-                  >
-                    <div className="min-w-0">
-                      <p className="text-xs font-black">
-                        {isAr ? "شير قصة النهارده" : "Share Today's Story"}
-                      </p>
-                      <p className="text-[11px] text-neutral-500 truncate mt-0.5">
-                        {isAr ? featuredStory.title.ar : featuredStory.title.en}
-                      </p>
-                    </div>
-                    <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-[#FFFF32] px-2.5 py-1 text-[11px] font-black">
-                      +{featuredStory.shareCoins}
-                      <img
-                        src={MOUNIR_COIN_SRC}
-                        alt=""
-                        className="h-4 w-4 object-contain"
-                      />
-                    </span>
-                  </button>
+                <form onSubmit={handleSubmitUserStory} className="space-y-3.5">
+                  <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-hide">
+                    {(
+                      [
+                        { id: "kindness", label: isAr ? "جبر خواطر" : "Kindness", emoji: "💛" },
+                        { id: "community", label: isAr ? "مجتمع" : "Community", emoji: "🤝" },
+                        { id: "science", label: isAr ? "ابتكار" : "Glow Up", emoji: "⚡" },
+                        { id: "nature", label: isAr ? "طبيعة" : "Nature", emoji: "🌿" },
+                      ] as const
+                    ).map((cat) => (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        onClick={() => setStoryCategory(cat.id)}
+                        className={`shrink-0 rounded-full px-3 py-1.5 text-[11px] font-black transition ${
+                          storyCategory === cat.id
+                            ? "bg-[#1A1A1A] text-[#FFFF32]"
+                            : "bg-white/85 text-neutral-700 border border-black/10"
+                        }`}
+                      >
+                        {cat.emoji} {cat.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-black text-neutral-700 mb-1">
+                      {isAr ? "عنوان القصة" : "Story title"}
+                    </label>
+                    <input
+                      type="text"
+                      value={storyTitle}
+                      onChange={(e) => setStoryTitle(e.target.value)}
+                      placeholder={
+                        isAr
+                          ? "مثلاً: حد ساعدني النهارده في الشارع..."
+                          : "e.g., A stranger made my whole day..."
+                      }
+                      className="w-full rounded-2xl border border-black/10 bg-white px-4 py-3 text-xs font-semibold outline-none focus:border-[#9966FF]"
+                      maxLength={80}
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-black text-neutral-700 mb-1">
+                      {isAr ? "احكيلنا التفاصيل" : "Tell us what happened"}
+                    </label>
+                    <textarea
+                      value={storyBody}
+                      onChange={(e) => setStoryBody(e.target.value)}
+                      placeholder={
+                        isAr
+                          ? "احكي الموقف بطريقتك البسيطة، كل حاجة حلوة تستاهل تتقال..."
+                          : "Share the moment in your own words..."
+                      }
+                      rows={4}
+                      className="w-full rounded-2xl border border-black/10 bg-white px-4 py-3 text-xs font-semibold outline-none focus:border-[#9966FF] resize-none"
+                      maxLength={500}
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-black text-neutral-700 mb-1">
+                      {isAr ? "اسمك (اختياري)" : "Your name (optional)"}
+                    </label>
+                    <input
+                      type="text"
+                      value={storyAuthor}
+                      onChange={(e) => setStoryAuthor(e.target.value)}
+                      placeholder={
+                        isAr ? "سيبه فاضي لو عايز تبقى مجهول" : "Leave empty to stay anonymous"
+                      }
+                      className="w-full rounded-2xl border border-black/10 bg-white px-4 py-2.5 text-xs font-semibold outline-none focus:border-[#9966FF]"
+                      maxLength={40}
+                    />
+                  </div>
+
+                  <p className="rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-[11px] font-semibold text-amber-900">
+                    {isAr
+                      ? "ملاحظة: قصتك هتتراجع من الأدمن الأول قبل ما تظهر لكل الناس."
+                      : "Note: Your submitted story will be reviewed by an admin before it goes live."}
+                  </p>
 
                   <button
-                    type="button"
-                    onClick={handleShareApp}
-                    className="w-full flex items-center justify-between gap-3 rounded-2xl bg-[#1A1A1A] text-[#FFFF32] p-4 shadow-md active:scale-[0.98] transition text-start"
+                    type="submit"
+                    disabled={submittingStory}
+                    className="w-full flex items-center justify-center gap-2 rounded-2xl bg-[#1A1A1A] text-[#FFFF32] hover:bg-neutral-800 disabled:opacity-60 transition px-5 py-3.5 text-sm font-black shadow-lg active:scale-[0.98]"
                   >
-                    <div>
-                      <p className="text-xs font-black">
-                        {isAr ? "اعزم صحابك على التطبيق" : "Invite Friends to the App"}
-                      </p>
-                      <p className="text-[11px] text-[#F6EDDD]/75 mt-0.5">
-                        {isAr
-                          ? "خلّي الشلة كلها تجمّع منير وتاخد قهوة"
-                          : "Bring the squad for free coffee perks"}
-                      </p>
-                    </div>
-                    <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-[#FF9ACC] text-[#1A1A1A] px-2.5 py-1 text-[11px] font-black">
-                      +10
-                      <img
-                        src={MOUNIR_COIN_SRC}
-                        alt=""
-                        className="h-4 w-4 object-contain"
-                      />
+                    <span>
+                      {isAr
+                        ? `انشر قصتك وهات +${USER_STORY_REWARD_COINS} منير`
+                        : `Post My Story & grab +${USER_STORY_REWARD_COINS} Mounir`}
                     </span>
+                    <img
+                      src={MOUNIR_COIN_SRC}
+                      alt=""
+                      className="h-6 w-6 object-contain"
+                    />
                   </button>
-                </div>
+                </form>
               </motion.div>
             </motion.div>
           )}

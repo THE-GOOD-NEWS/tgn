@@ -38,6 +38,7 @@ export interface MounirReward {
   badge: LocalizedText;
   accentColor: string;
   emoji: string;
+  image?: string;
   isPartnerOffer?: boolean;
 }
 
@@ -57,12 +58,13 @@ export interface LevelDefinition {
   name: LocalizedText;
   perk: LocalizedText;
   emoji: string;
+  image: string;
   min: number;
   next: number;
   accentColor: string;
 }
 
-export const MOUNIR_COIN_SRC = "/assets/TGN_Sun.png";
+export const MOUNIR_COIN_SRC = "/assets/TGN_Sun_coin.png";
 export const PWA_STORAGE_KEY = "tgn_pwa_mounir_state_v1";
 export const PWA_NOTIF_ONBOARDED_KEY = "tgn_pwa_notif_onboarded_v1";
 
@@ -75,6 +77,7 @@ export const LEVELS: LevelDefinition[] = [
       ar: "قصص يومية + بداية تجميع عملات منير",
     },
     emoji: "🌱",
+    image: "/mounir/levels/level-1.png",
     min: 0,
     next: 60,
     accentColor: "#FFFF32",
@@ -87,6 +90,7 @@ export const LEVELS: LevelDefinition[] = [
       ar: "بيفتحلك عروض القهوة والسناكس من شركائنا",
     },
     emoji: "✨",
+    image: "/mounir/levels/level-2.png",
     min: 60,
     next: 150,
     accentColor: "#FF9ACC",
@@ -99,6 +103,7 @@ export const LEVELS: LevelDefinition[] = [
       ar: "عملات بونص على الشير + هدايا ليميتد",
     },
     emoji: "🔥",
+    image: "/mounir/levels/level-3.png",
     min: 150,
     next: 300,
     accentColor: "#9966FF",
@@ -111,6 +116,7 @@ export const LEVELS: LevelDefinition[] = [
       ar: "أولوية VIP في ورش Good Space",
     },
     emoji: "👑",
+    image: "/mounir/levels/level-4.png",
     min: 300,
     next: 500,
     accentColor: "#FFFF32",
@@ -123,6 +129,7 @@ export const LEVELS: LevelDefinition[] = [
       ar: "أعلى ليفل في مجتمع ذا جود نيوز كله",
     },
     emoji: "🚀",
+    image: "/mounir/levels/level-5.png",
     min: 500,
     next: 800,
     accentColor: "#FF9ACC",
@@ -301,6 +308,7 @@ export const SPONSORED_PARTNERS: SponsoredPartner[] = [
     name: { en: "Roast & Mood Café", ar: "Roast & Mood كافيه" },
     tagline: { en: "Free iced & hot coffee perks", ar: "عروض قهوة ببلاش ليك" },
     badge: { en: "Coffee Partner", ar: "شريك القهوة" },
+    logo: "/rewards/offer-coffee.jpg",
     emoji: "☕",
     accentColor: "#FF9ACC",
   },
@@ -309,7 +317,7 @@ export const SPONSORED_PARTNERS: SponsoredPartner[] = [
     name: { en: "The Good Space", ar: "The Good Space" },
     tagline: { en: "Creative workshops & meetups", ar: "ورش إبداعية ولمة حلوة" },
     badge: { en: "Partner", ar: "شريك" },
-    logo: "/partners/private sector/10019.png",
+    logo: "/rewards/offer-workshop.jpg",
     emoji: "🎨",
     accentColor: "#9966FF",
   },
@@ -342,6 +350,7 @@ export const MOUNIR_REWARDS: MounirReward[] = [
     badge: { en: "Partner Offer", ar: "عرض شريك" },
     accentColor: "#FFFF32",
     emoji: "☕",
+    image: "/rewards/offer-coffee.jpg",
     isPartnerOffer: true,
   },
   {
@@ -361,6 +370,7 @@ export const MOUNIR_REWARDS: MounirReward[] = [
     badge: { en: "Hot Deal", ar: "عرض نار" },
     accentColor: "#FF9ACC",
     emoji: "🥐",
+    image: "/rewards/offer-bakery.jpg",
     isPartnerOffer: true,
   },
   {
@@ -380,6 +390,7 @@ export const MOUNIR_REWARDS: MounirReward[] = [
     badge: { en: "Limited", ar: "كمية محدودة" },
     accentColor: "#9966FF",
     emoji: "💻",
+    image: "/rewards/offer-cowork.jpg",
     isPartnerOffer: true,
   },
   {
@@ -399,6 +410,7 @@ export const MOUNIR_REWARDS: MounirReward[] = [
     badge: { en: "Popular", ar: "تريند" },
     accentColor: "#FF9ACC",
     emoji: "🎨",
+    image: "/rewards/offer-workshop.jpg",
     isPartnerOffer: true,
   },
   {
@@ -415,6 +427,7 @@ export const MOUNIR_REWARDS: MounirReward[] = [
     badge: { en: "Cute", ar: "كيوت" },
     accentColor: "#FFFF32",
     emoji: "✨",
+    image: "/rewards/offer-stickers.jpg",
   },
   {
     id: "reward-badge",
@@ -430,6 +443,7 @@ export const MOUNIR_REWARDS: MounirReward[] = [
     badge: { en: "Instant", ar: "فوري" },
     accentColor: "#9966FF",
     emoji: "🏅",
+    image: "/assets/TGN_Sun_coin.png",
   },
 ];
 
