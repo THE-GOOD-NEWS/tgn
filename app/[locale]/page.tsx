@@ -11,7 +11,7 @@ import { ImpactMetrics } from "./sections/tgmg/ImpactMetrics";
 import { TGMGCTA } from "./sections/tgmg/TGMGCTA";
 
 export const metadata: Metadata = {
-  title: "The Good News | The Good Media Group (TGMG)",
+  title: "The Good News",
   applicationName: "The Good News",
   appleWebApp: {
     capable: true,
