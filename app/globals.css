@@ -303,6 +303,14 @@
     scroll-behavior: smooth;
   }
 
+  /* Ensure installed PWA always paints cream instead of white during launch/transitions */
+  @media (display-mode: standalone) {
+    html,
+    body {
+      background-color: #f6eddd !important;
+    }
+  }
+
   /* RTL Support */
   [dir="rtl"] {
     text-align: right;
