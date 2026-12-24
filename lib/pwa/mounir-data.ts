@@ -11,6 +11,7 @@ export interface GoodNewsStory {
   accentColor: string;
   readTimeMin: number;
   coins: number;
+  shareCoins: number;
   title: LocalizedText;
   summary: LocalizedText;
   body: LocalizedText[];
@@ -23,138 +24,230 @@ export interface DailyQuest {
   title: LocalizedText;
   description: LocalizedText;
   coins: number;
-  icon: "sun" | "heart" | "sparkles" | "bell";
+  icon: "sun" | "heart" | "sparkles" | "bell" | "share";
 }
 
 export interface MounirReward {
   id: string;
   title: LocalizedText;
   description: LocalizedText;
+  partnerName?: LocalizedText;
+  partnerCategory?: LocalizedText;
+  code?: string;
   cost: number;
   badge: LocalizedText;
   accentColor: string;
   emoji: string;
+  isPartnerOffer?: boolean;
+}
+
+export interface SponsoredPartner {
+  id: string;
+  name: LocalizedText;
+  tagline: LocalizedText;
+  badge: LocalizedText;
+  logo?: string;
+  emoji: string;
+  accentColor: string;
+  href?: string;
+}
+
+export interface LevelDefinition {
+  level: number;
+  name: LocalizedText;
+  perk: LocalizedText;
+  emoji: string;
+  min: number;
+  next: number;
+  accentColor: string;
 }
 
 export const MOUNIR_COIN_SRC = "/assets/TGN_Sun.png";
 export const PWA_STORAGE_KEY = "tgn_pwa_mounir_state_v1";
 export const PWA_NOTIF_ONBOARDED_KEY = "tgn_pwa_notif_onboarded_v1";
 
+export const LEVELS: LevelDefinition[] = [
+  {
+    level: 1,
+    name: { en: "Sunbeam Starter", ar: "بداية الرايقين" },
+    perk: {
+      en: "Daily stories + starter Mounir drops",
+      ar: "قصص يومية + بداية تجميع عملات منير",
+    },
+    emoji: "🌱",
+    min: 0,
+    next: 60,
+    accentColor: "#FFFF32",
+  },
+  {
+    level: 2,
+    name: { en: "Vibe Spreader", ar: "موزّع البوزيتيف" },
+    perk: {
+      en: "Unlocks partner coffee & snack perks",
+      ar: "بيفتحلك عروض القهوة والسناكس من شركائنا",
+    },
+    emoji: "✨",
+    min: 60,
+    next: 150,
+    accentColor: "#FF9ACC",
+  },
+  {
+    level: 3,
+    name: { en: "Hope Hero", ar: "بطل الفايب الحلو" },
+    perk: {
+      en: "Bonus coins on shares + exclusive drops",
+      ar: "عملات بونص على الشير + هدايا ليميتد",
+    },
+    emoji: "🔥",
+    min: 150,
+    next: 300,
+    accentColor: "#9966FF",
+  },
+  {
+    level: 4,
+    name: { en: "Good News Icon", ar: "أسطورة الأخبار الحلوة" },
+    perk: {
+      en: "VIP access to Good Space workshops",
+      ar: "أولوية VIP في ورش Good Space",
+    },
+    emoji: "👑",
+    min: 300,
+    next: 500,
+    accentColor: "#FFFF32",
+  },
+  {
+    level: 5,
+    name: { en: "Main Character", ar: "الـ Main Character" },
+    perk: {
+      en: "All-access community legend status",
+      ar: "أعلى ليفل في مجتمع ذا جود نيوز كله",
+    },
+    emoji: "🚀",
+    min: 500,
+    next: 800,
+    accentColor: "#FF9ACC",
+  },
+];
+
 export const DUMMY_STORIES: GoodNewsStory[] = [
   {
     id: "story-solar-schools",
     category: "science",
-    categoryLabel: { en: "Innovation", ar: "ابتكار" },
+    categoryLabel: { en: "Glow Up", ar: "ابتكار جامد" },
     emoji: "☀️",
     accentColor: "#FFFF32",
     readTimeMin: 2,
     coins: 10,
+    shareCoins: 5,
     featured: true,
-    publishedLabel: { en: "Today • 2 min read", ar: "اليوم • دقيقتين قراءة" },
+    publishedLabel: { en: "Today • 2 min vibe", ar: "النهارده • دقيقتين قراءة" },
     title: {
-      en: "12 Community Schools Just Switched to 100% Solar Power",
-      ar: "١٢ مدرسة مجتمعية تتحول بالكامل إلى الطاقة الشمسية",
+      en: "12 Community Schools Just Went 100% Solar-Powered",
+      ar: "١٢ مدرسة مجتمعية بقت شغالة بالطاقة الشمسية ١٠٠٪!",
     },
     summary: {
-      en: "Students now study under bright lights powered by clean desert sunshine — and saved enough money to build new art rooms.",
-      ar: "أصبح الطلاب يدرسون بإضاءة نظيفة من شمس الصحراء، ووفّرت المدارس ميزانية لبناء غرف فنية جديدة.",
+      en: "Students are now vibing under clean desert sunshine — and the savings built brand-new art rooms.",
+      ar: "الطلاب دلوقتي بيذاكروا على طاقة شمس نظيفة، والفلوس اللي اتوفرت عملوا بيها أوض رسم وفن جديدة تماماً.",
     },
     body: [
       {
-        en: "Over the past semester, volunteers, local engineers, and parents came together to install solar rooftops across 12 neighborhood schools.",
-        ar: "خلال الفصل الدراسي الماضي، تعاون متطوعون ومهندسون محليون وأولياء أمور لتركيب ألواح شمسية على أسطح ١٢ مدرسة.",
+        en: "Over the past semester, volunteers, local engineers, and parents teamed up to install solar rooftops across 12 neighborhood schools.",
+        ar: "الترم اللي فات، متطوعين ومهندسين وأهالي اتجمعوا وركّبوا ألواح شمسية فوق أسطح ١٢ مدرسة في الحي.",
       },
       {
-        en: "Not only are the classrooms cooler and reliably lit all day, the monthly electricity savings are funding brand-new art kits, reading corners, and robotics clubs for over 3,400 students.",
-        ar: "لم تصبح الفصول أكثر برودة وإضاءة طوال اليوم فحسب، بل إن التوفير الشهري يموّل الآن أدوات فنية ومكتبات ونوادي روبوتات لأكثر من ٣٬٤٠٠ طالب.",
+        en: "Not only are the classrooms cooler and bright all day, the monthly electricity savings are funding brand-new art kits, chill reading corners, and robotics clubs for over 3,400 students.",
+        ar: "الفصول بقت أبرد ومنورة طول اليوم، وكمان التوفير الشهري في الكهربا بيموّل أدوات رسم، كورنرز قراءة رايقة، ونوادي روبوتكس لأكتر من ٣٬٤٠٠ طالب.",
       },
       {
-        en: "One small spark of community teamwork literally turned into sunshine for an entire generation.",
-        ar: "شرارة صغيرة من العمل الجماعي تحولت حرفياً إلى طاقة ونور لجيل كامل.",
+        en: "Proof that when a community locks in together, literally everyone glows up.",
+        ar: "لما الناس بتتجمع على خير، النتيجة بتنوّر حياة جيل كامل بجد.",
       },
     ],
   },
   {
     id: "story-free-books-cafe",
     category: "community",
-    categoryLabel: { en: "Community", ar: "مجتمع" },
+    categoryLabel: { en: "Community", ar: "لمة وناس" },
     emoji: "📚",
     accentColor: "#FF9ACC",
     readTimeMin: 2,
     coins: 10,
-    publishedLabel: { en: "Today • 2 min read", ar: "اليوم • دقيقتين قراءة" },
+    shareCoins: 5,
+    publishedLabel: { en: "Today • 2 min vibe", ar: "النهارده • دقيقتين قراءة" },
     title: {
-      en: "A Tiny Café Gives Free Coffee for Every Book Donated",
-      ar: "مقهى صغير يقدّم قهوة مجانية مقابل كل كتاب يتم التبرع به",
+      en: "A Cozy Café Gives Free Coffee for Every Book You Drop Off",
+      ar: "كافيه كوزي بيدّي قهوة ببلاش مقابل كل كتاب تتبرع بيه",
     },
     summary: {
-      en: "In just six weeks, neighbors swapped over 800 stories and built a cozy street library right on the sidewalk.",
-      ar: "خلال ستة أسابيع فقط، تبادل الجيران أكثر من ٨٠٠ كتاب وأنشأوا مكتبة دافئة على الرصيف.",
+      en: "In just six weeks, neighbors swapped 800+ reads and built the cutest street library.",
+      ar: "في ٦ أسابيع بس، الناس بدّلت أكتر من ٨٠٠ كتاب وعملوا ألطف مكتبة شارع في المنطقة.",
     },
     body: [
       {
-        en: "What started as a simple chalkboard sign — 'Leave a story, take a latte' — quickly turned into the neighborhood's favorite Sunday ritual.",
-        ar: "ما بدأ كلوحة طباشيرية بسيطة كُتب عليها «اترك كتاباً وخذ قهوة» تحول بسرعة إلى الطقس المفضل للحي كل يوم أحد.",
+        en: "What started as a simple chalkboard sign — 'Drop a story, grab a latte' — quickly turned into the neighborhood's favorite Sunday hangout.",
+        ar: "الفكرة بدأت بيافطة بسيطة مكتوب عليها «سيب كتاب وخد لاتيه»، وبقت بسرعة أحلى خروجة يوم حد في الحي.",
       },
       {
-        en: "Families bring children's books, students trade novels, and seniors share handwritten notes tucked inside the covers. Everything collected is shared freely with local youth centers.",
-        ar: "تحضر العائلات كتب الأطفال، ويتبادل الطلاب الروايات، ويترك كبار السن رسائل مكتوبة بخط اليد داخل الصفحات.",
+        en: "Families bring kids' books, students trade novels, and seniors leave handwritten notes inside the covers. Everything goes to local youth centers.",
+        ar: "الأهالي بتجيب كتب أطفال، والطلبة بتبدّل روايات، والناس بتسيب نوتس لطيفة بخط الإيد جوه الكتب. وكل اللي بيتجمع بيروح لمراكز شباب.",
       },
     ],
   },
   {
     id: "story-rooftop-gardens",
     category: "nature",
-    categoryLabel: { en: "Nature", ar: "طبيعة" },
+    categoryLabel: { en: "Earth Love", ar: "الطبيعة" },
     emoji: "🌿",
     accentColor: "#9966FF",
     readTimeMin: 3,
     coins: 15,
-    publishedLabel: { en: "Yesterday • 3 min read", ar: "أمس • ٣ دقائق قراءة" },
+    shareCoins: 5,
+    publishedLabel: { en: "Yesterday • 3 min vibe", ar: "امبارح • ٣ دقايق قراءة" },
     title: {
-      en: "Young Architects Turn 40 City Rooftops Into Green Gardens",
-      ar: "معماريون شباب يحوّلون ٤٠ سطح مبنى إلى حدائق خضراء",
+      en: "Young Architects Flipped 40 City Rooftops Into Green Hangouts",
+      ar: "شباب معماريين حوّلوا ٤٠ سطح عمارة لروف جاردنز خضرا",
     },
     summary: {
-      en: "Fresh mint, tomatoes, and shady seating areas are cooling down apartment blocks and bringing neighbors together.",
-      ar: "النعناع الطازج والطماطم وجلسات الظل تبرّد المباني السكنية وتجمع الجيران معاً.",
+      en: "Fresh mint, tomatoes, and shady chill spots are cooling down apartments and bringing neighbors closer.",
+      ar: "نعناع طازة وطماطم وقعدات في الضل بتطرّي الجو على العمارات وتجمع الجيران على روقان.",
     },
     body: [
       {
-        en: "Using recycled wooden crates and drip irrigation, a team of 25-year-old designers transformed dusty rooftops into thriving urban gardens.",
-        ar: "باستخدام صناديق خشبية معاد تدويرها ونظام ري بالتنقيط، حوّل فريق من المصممين الشباب الأسطح المهجورة إلى حدائق نابضة بالحياة.",
+        en: "Using upcycled wooden crates and smart drip irrigation, a crew of 25-year-old designers turned dusty rooftops into thriving mini parks.",
+        ar: "بصناديق خشب معاد تدويرها ونظام ري ذكي، شلة مصممين في العشرينات حولوا الأسطح المهملة لحدائق روف خطيرة.",
       },
       {
-        en: "Residents say temperatures on the top floors dropped noticeably, and Friday evening harvests have become a weekly celebration.",
-        ar: "يؤكد السكان أن درجات الحرارة في الطوابق العليا انخفضت بشكل ملحوظ، وأصبحت جلسات الحصاد الأسبوعية مناسبة سعيدة للجميع.",
+        en: "Residents say top-floor heat dropped noticeably, and Friday harvests turned into a weekly block party.",
+        ar: "السكان قالوا إن الحر في الأدوار الأخيرة قل جامد، ويوم الجمعة بقى وقت الحصاد والقعدة الحلوة سوا.",
       },
     ],
   },
   {
     id: "story-music-hospital",
     category: "kindness",
-    categoryLabel: { en: "Kindness", ar: "لطف" },
+    categoryLabel: { en: "Pure Kindness", ar: "جبر خواطر" },
     emoji: "🎵",
     accentColor: "#FF9ACC",
     readTimeMin: 2,
     coins: 20,
-    publishedLabel: { en: "2 days ago • 2 min read", ar: "قبل يومين • دقيقتين قراءة" },
+    shareCoins: 5,
+    publishedLabel: { en: "2 days ago • 2 min vibe", ar: "من يومين • دقيقتين قراءة" },
     title: {
-      en: "Weekend Guitarists Bring Live Lullabies to Children's Wards",
-      ar: "عازفو جيتار متطوعون يعزفون ألحاناً هادئة في أقسام الأطفال",
+      en: "Weekend Guitarists Play Live Lullabies for Kids in Hospitals",
+      ar: "شباب بيلعبوا جيتار متطوعين بيغنّوا للأطفال في المستشفيات",
     },
     summary: {
-      en: "Soft acoustic afternoons are helping young patients smile, relax, and sleep better during recovery.",
-      ar: "حفلات مسائية هادئة تساعد الأطفال على الابتسام والاسترخاء والنوم بشكل أفضل خلال فترة التعافي.",
+      en: "Chill acoustic sessions are helping little warriors smile, relax, and sleep way better.",
+      ar: "قعدات مزيكا هادية بتخلي الأطفال يبتسموا ويروقوا ويناموا أحسن بكتير وهما بيتعافوا.",
     },
     body: [
       {
-        en: "Every Thursday afternoon, six university friends pack their acoustic guitars and visit pediatric wards with gentle melodies and colorful sticker books.",
-        ar: "كل خميس، يحمل ستة أصدقاء من الجامعة جيتاراتهم ويزورون أقسام الأطفال بألحان هادئة ودفاتر ملصقات مبهجة.",
+        en: "Every Thursday afternoon, six uni besties grab their acoustic guitars and visit pediatric wards with gentle melodies and colorful sticker packs.",
+        ar: "كل خميس العصر، ٦ صحاب من الجامعة بياخدوا الجيتارات بتاعتهم ويزوروا عنابر الأطفال بأغاني هادية وباكس ستيكرز ملوّنة.",
       },
       {
-        en: "Nurses say the hallway energy shifts completely — parents hum along, kids clap from their beds, and recovery feels a little lighter.",
-        ar: "تقول الممرضات إن أجواء القسم تتغير بالكامل؛ الآباء يدندنون مع الألحان والأطفال يصفقون بابتسامة.",
+        en: "Nurses say the whole floor's energy shifts — parents hum along, kids clap from bed, and healing feels a little lighter.",
+        ar: "الممرضات بيقولوا إن طاقة الدور كله بتتغير — الأهالي بتدندن والأطفال بتسقّف من على السرير والتعافي بيبقى أخف بكتير.",
       },
     ],
   },
@@ -163,111 +256,199 @@ export const DUMMY_STORIES: GoodNewsStory[] = [
 export const DAILY_QUESTS: DailyQuest[] = [
   {
     id: "quest-checkin",
-    title: { en: "Daily Sunshine Check-In", ar: "تسجيل حضورك اليومي" },
+    title: { en: "Daily Vibe Check", ar: "تشيك إن يومي مع منير" },
     description: {
-      en: "Tap to greet Mounir and keep your streak glowing.",
-      ar: "اضغط لتحية منير والحفاظ على سلسلة أيامك المشرقة.",
+      en: "Tap in to keep your streak glowing.",
+      ar: "دوس هنا عشان تحافظ على الستريك بتاعك مولّع.",
     },
     coins: 5,
     icon: "sun",
   },
   {
     id: "quest-vibe",
-    title: { en: "Send a Positive Vibe", ar: "أرسل طاقة إيجابية" },
+    title: { en: "Drop Some Good Energy", ar: "ابعت طاقة حلوة" },
     description: {
-      en: "Tap the heart to share good energy with the community.",
-      ar: "اضغط لإرسال لمسة لطف وطاقة حلوة لمجتمعنا.",
+      en: "Tap the heart & pass the kindness forward.",
+      ar: "دوس على القلب وانشر الفايب الإيجابي.",
     },
     coins: 15,
     icon: "heart",
   },
   {
     id: "quest-quote",
-    title: { en: "Claim Today's Affirmation", ar: "احصل على رسالة اليوم" },
+    title: { en: "Grab Today's Plot Twist", ar: "خد رسالة التفاؤل بتاعتك" },
     description: {
-      en: "Read your daily feel-good reminder and earn a bonus.",
-      ar: "اقرأ تذكيرك الإيجابي اليومي واكسب عملات إضافية.",
+      en: "Claim your daily main-character reminder.",
+      ar: "استلم بوست الثقة اليومي وخد بونص منير.",
     },
     coins: 10,
     icon: "sparkles",
   },
 ];
 
+export const SPONSORED_PARTNERS: SponsoredPartner[] = [
+  {
+    id: "partner-yalla",
+    name: { en: "Yalla", ar: "Yalla" },
+    tagline: { en: "Powering youth vibes", ar: "داعم أساسي للشباب" },
+    badge: { en: "Sponsored", ar: "برعاية" },
+    logo: "/partners/yalla.png",
+    emoji: "⚡",
+    accentColor: "#FFFF32",
+  },
+  {
+    id: "partner-roast",
+    name: { en: "Roast & Mood Café", ar: "Roast & Mood كافيه" },
+    tagline: { en: "Free iced & hot coffee perks", ar: "عروض قهوة ببلاش ليك" },
+    badge: { en: "Coffee Partner", ar: "شريك القهوة" },
+    emoji: "☕",
+    accentColor: "#FF9ACC",
+  },
+  {
+    id: "partner-good-space",
+    name: { en: "The Good Space", ar: "The Good Space" },
+    tagline: { en: "Creative workshops & meetups", ar: "ورش إبداعية ولمة حلوة" },
+    badge: { en: "Partner", ar: "شريك" },
+    logo: "/partners/private sector/10019.png",
+    emoji: "🎨",
+    accentColor: "#9966FF",
+  },
+  {
+    id: "partner-google",
+    name: { en: "Tech & Impact Hub", ar: "شركاء التأثير" },
+    tagline: { en: "Backing positive media", ar: "بيدعموا المحتوى الإيجابي" },
+    badge: { en: "Sponsored", ar: "برعاية" },
+    logo: "/partners/private sector/Google__G__logo.svg.png",
+    emoji: "🌟",
+    accentColor: "#FFFF32",
+  },
+];
+
 export const MOUNIR_REWARDS: MounirReward[] = [
   {
-    id: "reward-workshop-10",
-    title: { en: "10% Off Good Space Workshop", ar: "خصم ١٠٪ على ورشة Good Space" },
-    description: {
-      en: "Save on your next creative workshop booking.",
-      ar: "وفّر في حجزك القادم لأي ورشة إبداعية.",
+    id: "reward-partner-coffee",
+    title: {
+      en: "Free Cup of Coffee",
+      ar: "كوباية قهوة ببلاش ☕",
     },
-    cost: 60,
-    badge: { en: "Popular", ar: "الأكثر طلباً" },
+    description: {
+      en: "Redeem at Roast & Mood Coffee Shop — hot or iced!",
+      ar: "استبدلها من Roast & Mood كافيه — سخنة أو آيسد على مزاجك!",
+    },
+    partnerName: { en: "Roast & Mood Café", ar: "Roast & Mood كافيه" },
+    partnerCategory: { en: "Coffee Shop", ar: "كوفي شوب" },
+    code: "TGN-COFFEE26",
+    cost: 45,
+    badge: { en: "Partner Offer", ar: "عرض شريك" },
+    accentColor: "#FFFF32",
+    emoji: "☕",
+    isPartnerOffer: true,
+  },
+  {
+    id: "reward-partner-bakery",
+    title: {
+      en: "50% Off Croissant & Drink",
+      ar: "خصم ٥٠٪ على كرواسون ومشروب",
+    },
+    description: {
+      en: "Grab a fresh morning treat at Butter & Crumb Bakery.",
+      ar: "دلّع نفسك الصبح بعرض خطير من مخبز Butter & Crumb.",
+    },
+    partnerName: { en: "Butter & Crumb", ar: "Butter & Crumb" },
+    partnerCategory: { en: "Bakery", ar: "بيكري" },
+    code: "TGN-BAKERY50",
+    cost: 65,
+    badge: { en: "Hot Deal", ar: "عرض نار" },
+    accentColor: "#FF9ACC",
+    emoji: "🥐",
+    isPartnerOffer: true,
+  },
+  {
+    id: "reward-partner-cowork",
+    title: {
+      en: "Free Day Pass at Hub Space",
+      ar: "يوم شغل/مذاكرة مجاني",
+    },
+    description: {
+      en: "High-speed Wi-Fi, chill desks & community vibes.",
+      ar: "نت سريع وقعدة رايقة لمذاكرتك أو شغلك في Hub Space.",
+    },
+    partnerName: { en: "Hub Coworking", ar: "Hub Coworking" },
+    partnerCategory: { en: "Workspace", ar: "وورك سبيس" },
+    code: "TGN-DAYPASS",
+    cost: 90,
+    badge: { en: "Limited", ar: "كمية محدودة" },
+    accentColor: "#9966FF",
+    emoji: "💻",
+    isPartnerOffer: true,
+  },
+  {
+    id: "reward-workshop-10",
+    title: {
+      en: "10% Off Good Space Workshop",
+      ar: "خصم ١٠٪ على ورشة Good Space",
+    },
+    description: {
+      en: "Save on your next creative workshop hangout.",
+      ar: "وفّر في حجز ورشتك الإبداعية الجاية مع صحابك.",
+    },
+    partnerName: { en: "The Good Space", ar: "The Good Space" },
+    partnerCategory: { en: "Workshops", ar: "ورش" },
+    code: "TGN-SPACE10",
+    cost: 55,
+    badge: { en: "Popular", ar: "تريند" },
     accentColor: "#FF9ACC",
     emoji: "🎨",
+    isPartnerOffer: true,
   },
   {
     id: "reward-sticker-pack",
-    title: { en: "Mounir Sun Sticker Pack", ar: "مجموعة ستيكرات شمس منير" },
-    description: {
-      en: "Bright glossy stickers for your laptop & journal.",
-      ar: "ستيكرات لامعة ومبهجة للابتوب والمفكرة.",
+    title: {
+      en: "Mounir Sun Sticker Pack",
+      ar: "باك ستيكرات منير الرايق",
     },
-    cost: 40,
-    badge: { en: "Cute", ar: "لطيف" },
+    description: {
+      en: "Glossy waterproof stickers for your laptop & bottle.",
+      ar: "ستيكرات جلام ولذيذة للابتوب والمج أو الإزازة بتاعتك.",
+    },
+    cost: 35,
+    badge: { en: "Cute", ar: "كيوت" },
     accentColor: "#FFFF32",
     emoji: "✨",
   },
   {
-    id: "reward-coffee",
-    title: { en: "Community Coffee Voucher", ar: "قسيمة قهوة مجانية" },
-    description: {
-      en: "Enjoy a warm drink at our next community meetup.",
-      ar: "استمتع بمشروبك المفضل في لقائنا المجتمعي القادم.",
-    },
-    cost: 80,
-    badge: { en: "Limited", ar: "محدود" },
-    accentColor: "#9966FF",
-    emoji: "☕",
-  },
-  {
     id: "reward-badge",
-    title: { en: "Gold Sunbeam Profile Badge", ar: "شارة شعاع الشمس الذهبي" },
+    title: {
+      en: "Gold Sunbeam Profile Badge",
+      ar: "بادج الشمس الدهبي",
+    },
     description: {
-      en: "Show off your Hope Hero status inside the app.",
-      ar: "أبرز لقبك كصانع للأمل داخل التطبيق.",
+      en: "Flex your Good News legend status in the app.",
+      ar: "اظهر لقبك الجامد جوه التطبيق لكل الناس.",
     },
     cost: 25,
     badge: { en: "Instant", ar: "فوري" },
-    accentColor: "#FF9ACC",
+    accentColor: "#9966FF",
     emoji: "🏅",
   },
 ];
 
 export function getLevelInfo(totalEarned: number, isAr: boolean) {
-  if (totalEarned >= 150) {
-    return {
-      level: 3,
-      name: isAr ? "بطل الأمل" : "Hope Hero",
-      min: 150,
-      next: 300,
-      progress: Math.min(100, Math.round(((totalEarned - 150) / 150) * 100)),
-    };
+  let current = LEVELS[0];
+  for (const lvl of LEVELS) {
+    if (totalEarned >= lvl.min) {
+      current = lvl;
+    }
   }
-  if (totalEarned >= 60) {
-    return {
-      level: 2,
-      name: isAr ? "ناشر البهجة" : "Joy Spreader",
-      min: 60,
-      next: 150,
-      progress: Math.min(100, Math.round(((totalEarned - 60) / 90) * 100)),
-    };
-  }
+  const span = Math.max(1, current.next - current.min);
+  const progress = Math.min(
+    100,
+    Math.round(((totalEarned - current.min) / span) * 100)
+  );
   return {
-    level: 1,
-    name: isAr ? "قارئ الشمس" : "Sunbeam Reader",
-    min: 0,
-    next: 60,
-    progress: Math.min(100, Math.round((totalEarned / 60) * 100)),
+    ...current,
+    name: isAr ? current.name.ar : current.name.en,
+    perk: isAr ? current.perk.ar : current.perk.en,
+    progress,
   };
 }

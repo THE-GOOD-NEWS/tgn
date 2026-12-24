@@ -14,28 +14,33 @@ import {
   Flame,
   CheckCircle2,
   ChevronRight,
-  Bell,
-  BellOff,
-  Send,
   Globe,
   RotateCcw,
   Heart,
   Sun,
-  Loader2,
   ExternalLink,
   Award,
   User,
   LogIn,
   LogOut,
   UserPlus,
+  Share2,
+  Lock,
+  X,
+  Sparkles,
+  Copy,
+  Check,
+  Coffee,
 } from "lucide-react";
 import {
   DAILY_QUESTS,
   DUMMY_STORIES,
+  LEVELS,
   MOUNIR_COIN_SRC,
   MOUNIR_REWARDS,
   PWA_NOTIF_ONBOARDED_KEY,
   PWA_STORAGE_KEY,
+  SPONSORED_PARTNERS,
   getLevelInfo,
   type GoodNewsStory,
   type MounirReward,
@@ -44,7 +49,6 @@ import {
   detectPushEnvironment,
   getActiveBrowserSubscription,
   subscribeCurrentDevice,
-  unsubscribeCurrentDevice,
 } from "@/lib/push-client";
 import { PwaNotificationOnboarding } from "./PwaNotificationOnboarding";
 import { StoryReaderSheet } from "./StoryReaderSheet";
@@ -57,13 +61,10 @@ interface PwaState {
   totalEarned: number;
   streak: number;
   claimedStoryIds: string[];
+  sharedStoryIds: string[];
   claimedQuestIds: string[];
   redeemedRewardIds: string[];
-  notifPrefs: {
-    dailyGoodNews: boolean;
-    workshops: boolean;
-    streakReminders: boolean;
-  };
+  appSharedOnce?: boolean;
 }
 
 const DEFAULT_STATE: PwaState = {
@@ -71,13 +72,10 @@ const DEFAULT_STATE: PwaState = {
   totalEarned: 25,
   streak: 4,
   claimedStoryIds: [],
+  sharedStoryIds: [],
   claimedQuestIds: [],
   redeemedRewardIds: [],
-  notifPrefs: {
-    dailyGoodNews: true,
-    workshops: true,
-    streakReminders: true,
-  },
+  appSharedOnce: false,
 };
 
 export function PwaAppShell() {
@@ -93,25 +91,24 @@ export function PwaAppShell() {
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [activeStory, setActiveStory] = useState<GoodNewsStory | null>(null);
   const [coinBurst, setCoinBurst] = useState<number | null>(null);
+  const [showLevelsSheet, setShowLevelsSheet] = useState(false);
+  const [showShareSheet, setShowShareSheet] = useState(false);
+  const [copiedCodeId, setCopiedCodeId] = useState<string | null>(null);
 
-  // Push notification state
+  // First-launch push notification onboarding (Settings push card removed per request)
   const [pushEnv, setPushEnv] = useState({
     isIOS: false,
     isStandalone: false,
     isPushSupported: false,
     needsIOSInstall: false,
   });
-  const [isSubscribed, setIsSubscribed] = useState(false);
-  const [permission, setPermission] = useState<string>("default");
-  const [notifLoading, setNotifLoading] = useState(true);
   const [notifBusy, setNotifBusy] = useState(false);
-  const [testingPush, setTestingPush] = useState(false);
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [onboardingError, setOnboardingError] = useState<string | null>(null);
 
   // Hide creamy HeroGif splash after initial paint
   useEffect(() => {
-    const timer = setTimeout(() => setShowSplash(false), 1600);
+    const timer = setTimeout(() => setShowSplash(false), 1400);
     return () => clearTimeout(timer);
   }, []);
 
@@ -124,10 +121,18 @@ export function PwaAppShell() {
         setState({
           ...DEFAULT_STATE,
           ...parsed,
-          notifPrefs: {
-            ...DEFAULT_STATE.notifPrefs,
-            ...(parsed?.notifPrefs || {}),
-          },
+          sharedStoryIds: Array.isArray(parsed?.sharedStoryIds)
+            ? parsed.sharedStoryIds
+            : [],
+          claimedStoryIds: Array.isArray(parsed?.claimedStoryIds)
+            ? parsed.claimedStoryIds
+            : [],
+          claimedQuestIds: Array.isArray(parsed?.claimedQuestIds)
+            ? parsed.claimedQuestIds
+            : [],
+          redeemedRewardIds: Array.isArray(parsed?.redeemedRewardIds)
+            ? parsed.redeemedRewardIds
+            : [],
         });
       }
     } catch {
@@ -145,16 +150,11 @@ export function PwaAppShell() {
     }
   }, [state, hydrated]);
 
-  // Refresh real Web Push subscription status
+  // Check push status for first-launch onboarding
   const refreshPushState = useCallback(async () => {
     const env = detectPushEnvironment();
     setPushEnv(env);
-    if (typeof window !== "undefined" && "Notification" in window) {
-      setPermission(Notification.permission);
-    }
     const sub = await getActiveBrowserSubscription();
-    setIsSubscribed(Boolean(sub));
-    setNotifLoading(false);
     return { env, subscribed: Boolean(sub) };
   }, []);
 
@@ -167,7 +167,7 @@ export function PwaAppShell() {
         if (!onboarded && !subscribed) {
           setTimeout(() => {
             if (!cancelled) setShowOnboarding(true);
-          }, 600);
+          }, 700);
         }
       } catch {
         // ignore
@@ -180,7 +180,7 @@ export function PwaAppShell() {
 
   const triggerCoinBurst = (amount: number) => {
     setCoinBurst(amount);
-    setTimeout(() => setCoinBurst(null), 1600);
+    setTimeout(() => setCoinBurst(null), 1800);
   };
 
   const handleClaimStory = (story: GoodNewsStory) => {
@@ -194,10 +194,94 @@ export function PwaAppShell() {
     triggerCoinBurst(story.coins);
     toast.success(
       isAr
-        ? `مبروك! حصلت على +${story.coins} منير`
-        : `Yay! You earned +${story.coins} Mounir!`
+        ? `جامد! خدت +${story.coins} منير ☀️`
+        : `Slay! You earned +${story.coins} Mounir ☀️`
     );
     setTimeout(() => setActiveStory(null), 450);
+  };
+
+  const performNativeShare = async (
+    title: string,
+    text: string,
+    url: string
+  ): Promise<boolean> => {
+    try {
+      if (typeof navigator !== "undefined" && navigator.share) {
+        await navigator.share({ title, text, url });
+        return true;
+      }
+      if (typeof navigator !== "undefined" && navigator.clipboard) {
+        await navigator.clipboard.writeText(`${text}\n${url}`);
+        toast.success(
+          isAr ? "اتنسخ اللينك! شيره مع صحابك 💌" : "Link copied! Share it 💌"
+        );
+        return true;
+      }
+      return true;
+    } catch (err: any) {
+      // User dismissed share sheet -> don't award coins if explicitly aborted
+      if (err?.name === "AbortError") return false;
+      return false;
+    }
+  };
+
+  const handleShareStory = async (story: GoodNewsStory) => {
+    const shareUrl = `${window.location.origin}/${locale}/app?story=${story.id}`;
+    const title = isAr ? story.title.ar : story.title.en;
+    const text = isAr
+      ? `شوف الخبر الحلو ده على ذا جود نيوز: ${title} ☀️`
+      : `Good news check: ${title} ☀️`;
+
+    const shared = await performNativeShare(title, text, shareUrl);
+    if (!shared) return;
+
+    if (!state.sharedStoryIds.includes(story.id)) {
+      setState((prev) => ({
+        ...prev,
+        balance: prev.balance + story.shareCoins,
+        totalEarned: prev.totalEarned + story.shareCoins,
+        sharedStoryIds: [...prev.sharedStoryIds, story.id],
+      }));
+      triggerCoinBurst(story.shareCoins);
+      toast.success(
+        isAr
+          ? `عاش! شيرت القصة وخدت +${story.shareCoins} منير`
+          : `Nice share! +${story.shareCoins} Mounir added!`
+      );
+    } else {
+      toast.success(
+        isAr ? "شكراً إنك بتنشر الفايب الحلو 💛" : "Thanks for spreading good vibes 💛"
+      );
+    }
+  };
+
+  const handleShareApp = async () => {
+    const shareUrl = `${window.location.origin}/${locale}/app`;
+    const title = isAr ? "تطبيق ذا جود نيوز" : "The Good News App";
+    const text = isAr
+      ? "تعالى معايا على ذا جود نيوز! أخبار حلوة، عملات منير، وعروض قهوة ببلاش ☕☀️"
+      : "Come vibe on The Good News! Daily good stories, Mounir coins & free coffee perks ☕☀️";
+
+    const shared = await performNativeShare(title, text, shareUrl);
+    if (!shared) return;
+
+    if (!state.appSharedOnce) {
+      setState((prev) => ({
+        ...prev,
+        balance: prev.balance + 10,
+        totalEarned: prev.totalEarned + 10,
+        appSharedOnce: true,
+      }));
+      triggerCoinBurst(10);
+      toast.success(
+        isAr ? "أسطورة! خدت +10 منير على الشير 🎉" : "Legend! +10 Mounir for sharing 🎉"
+      );
+    } else {
+      toast.success(
+        isAr ? "مشكور يا جميل على الشير 💛" : "Thanks for inviting friends 💛"
+      );
+    }
+    setShowShareSheet(false);
   };
 
   const handleClaimQuest = (questId: string, coins: number) => {
@@ -210,7 +294,7 @@ export function PwaAppShell() {
     }));
     triggerCoinBurst(coins);
     toast.success(
-      isAr ? `رائع! +${coins} منير أُضيفت لرصيدك` : `Nice! +${coins} Mounir added!`
+      isAr ? `رايق! +${coins} منير نزلت في رصيدك` : `Fire! +${coins} Mounir added!`
     );
   };
 
@@ -219,8 +303,8 @@ export function PwaAppShell() {
     if (state.balance < reward.cost) {
       toast.error(
         isAr
-          ? `تحتاج ${reward.cost - state.balance} منير إضافي لهذه المكافأة`
-          : `You need ${reward.cost - state.balance} more Mounir for this reward`
+          ? `لسه فاضلك ${reward.cost - state.balance} منير وتاخد العرض ده`
+          : `You need ${reward.cost - state.balance} more Mounir for this perk`
       );
       return;
     }
@@ -231,14 +315,28 @@ export function PwaAppShell() {
     }));
     toast.success(
       isAr
-        ? `تم استبدال «${reward.title.ar}» بنجاح!`
-        : `Redeemed "${reward.title.en}"! Check your rewards wallet.`
+        ? `مبروك! فتحت «${reward.title.ar}» 🎉`
+        : `Unlocked "${reward.title.en}"! Show your code 🎉`
     );
+  };
+
+  const handleCopyCode = async (reward: MounirReward) => {
+    if (!reward.code) return;
+    try {
+      await navigator.clipboard.writeText(reward.code);
+      setCopiedCodeId(reward.id);
+      toast.success(
+        isAr ? `اتنسخ الكود: ${reward.code}` : `Code copied: ${reward.code}`
+      );
+      setTimeout(() => setCopiedCodeId(null), 2000);
+    } catch {
+      // ignore
+    }
   };
 
   const handleResetDemo = () => {
     setState(DEFAULT_STATE);
-    toast.success(isAr ? "تمت إعادة تعيين التجربة" : "Demo progress reset!");
+    toast.success(isAr ? "رجّعنا التجربة من الأول تمام" : "Demo progress reset!");
   };
 
   const markOnboarded = () => {
@@ -257,17 +355,13 @@ export function PwaAppShell() {
       await refreshPushState();
       markOnboarded();
       setShowOnboarding(false);
-      toast.success(
-        isAr
-          ? "تم تفعيل جميع الإشعارات بنجاح!"
-          : "All notifications enabled!"
-      );
+      toast.success(isAr ? "تمام! الإشعارات شغالة ☀️" : "Alerts are live ☀️");
     } catch (err: any) {
       setOnboardingError(
         err?.message ||
           (isAr
-            ? "تعذر تفعيل الإشعارات الآن. يمكنك تفعيلها لاحقاً من الإعدادات."
-            : "Could not enable notifications right now. You can turn them on anytime in Settings.")
+            ? "حصلت مشكلة بسيطة دلوقتي، جرب تاني بعدين."
+            : "Couldn't enable alerts right now. Try again later.")
       );
     } finally {
       setNotifBusy(false);
@@ -277,54 +371,6 @@ export function PwaAppShell() {
   const handleOnboardingSkip = () => {
     markOnboarded();
     setShowOnboarding(false);
-  };
-
-  const handleToggleNotifications = async () => {
-    setNotifBusy(true);
-    try {
-      if (isSubscribed) {
-        await unsubscribeCurrentDevice("User toggled off in PWA Settings");
-        await refreshPushState();
-        toast.success(
-          isAr ? "تم إيقاف الإشعارات" : "Notifications turned off"
-        );
-      } else {
-        await subscribeCurrentDevice(locale);
-        await refreshPushState();
-        toast.success(
-          isAr ? "تم تفعيل الإشعارات!" : "Notifications turned on!"
-        );
-      }
-    } catch (err: any) {
-      toast.error(
-        err?.message ||
-          (isAr ? "حدث خطأ في إعدادات الإشعارات" : "Could not update notifications")
-      );
-    } finally {
-      setNotifBusy(false);
-    }
-  };
-
-  const handleSendTestPush = async () => {
-    setTestingPush(true);
-    try {
-      const res = await fetch("/api/push/test", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ language: locale }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data?.error || "Test push failed");
-      toast.success(
-        isAr
-          ? "تم إرسال إشعار تجريبي!"
-          : "Test notification sent!"
-      );
-    } catch (err: any) {
-      toast.error(err?.message || "Failed to send test notification");
-    } finally {
-      setTestingPush(false);
-    }
   };
 
   const featuredStory = DUMMY_STORIES[0];
@@ -338,11 +384,20 @@ export function PwaAppShell() {
     return DUMMY_STORIES.filter((s) => s.category === categoryFilter);
   }, [categoryFilter]);
 
+  const partnerOffers = useMemo(
+    () => MOUNIR_REWARDS.filter((r) => r.isPartnerOffer),
+    []
+  );
+  const appRewards = useMemo(
+    () => MOUNIR_REWARDS.filter((r) => !r.isPartnerOffer),
+    []
+  );
+
   const navItems: { id: TabId; label: string; icon: React.ReactNode }[] = [
     { id: "home", label: isAr ? "الرئيسية" : "Home", icon: <Home className="w-5 h-5" /> },
-    { id: "stories", label: isAr ? "القصص" : "Stories", icon: <BookOpen className="w-5 h-5" /> },
-    { id: "rewards", label: isAr ? "المكافآت" : "Rewards", icon: <Gift className="w-5 h-5" /> },
-    { id: "settings", label: isAr ? "الإعدادات" : "Settings", icon: <Settings className="w-5 h-5" /> },
+    { id: "stories", label: isAr ? "ستوريز" : "Stories", icon: <BookOpen className="w-5 h-5" /> },
+    { id: "rewards", label: isAr ? "عروض" : "Rewards", icon: <Gift className="w-5 h-5" /> },
+    { id: "settings", label: isAr ? "حسابي" : "Settings", icon: <Settings className="w-5 h-5" /> },
   ];
 
   return (
@@ -351,54 +406,68 @@ export function PwaAppShell() {
       className="min-h-screen w-full bg-[#EFE2CB] flex justify-center selection:bg-[#FF9ACC]/40"
     >
       {/* Mobile-first App Frame */}
-      <div className="relative w-full max-w-md min-h-screen bg-[#F6EDDD] text-[#1A1A1A] shadow-2xl overflow-x-clip pb-28">
+      <div className="relative w-full max-w-md min-h-screen bg-[#F6EDDD] text-[#1A1A1A] shadow-2xl overflow-x-clip pb-32">
         {/* Soft Decorative Brand Blobs */}
-        <div className="pointer-events-none absolute -top-16 -right-16 h-56 w-56 rounded-full bg-[#FF9ACC]/35 blur-3xl" />
-        <div className="pointer-events-none absolute top-44 -left-20 h-48 w-48 rounded-full bg-[#FFFF32]/35 blur-3xl" />
-        <div className="pointer-events-none absolute bottom-32 -right-16 h-52 w-52 rounded-full bg-[#9966FF]/20 blur-3xl" />
+        <div className="pointer-events-none absolute -top-16 -right-16 h-56 w-56 rounded-full bg-[#FF9ACC]/40 blur-3xl" />
+        <div className="pointer-events-none absolute top-44 -left-20 h-52 w-52 rounded-full bg-[#FFFF32]/40 blur-3xl" />
+        <div className="pointer-events-none absolute bottom-32 -right-16 h-52 w-52 rounded-full bg-[#9966FF]/25 blur-3xl" />
 
-        {/* Celebratory Coin Burst Toast Overlay */}
+        {/* Celebratory Floating Up Coins Overlay — BIGGER MOUNIR! */}
         <AnimatePresence>
           {coinBurst !== null && (
             <motion.div
-              initial={{ opacity: 0, y: 20, scale: 0.7 }}
-              animate={{ opacity: 1, y: -30, scale: 1.05 }}
-              exit={{ opacity: 0, y: -70, scale: 0.9 }}
-              className="pointer-events-none fixed top-24 left-1/2 -translate-x-1/2 z-[130] flex items-center gap-2 rounded-full bg-[#1A1A1A] text-[#FFFF32] px-5 py-2.5 shadow-2xl border border-[#FFFF32]/40 font-black text-base"
+              initial={{ opacity: 0, y: 40, scale: 0.6 }}
+              animate={{ opacity: 1, y: -40, scale: 1.12 }}
+              exit={{ opacity: 0, y: -110, scale: 0.9 }}
+              transition={{ type: "spring", stiffness: 260, damping: 18 }}
+              className="pointer-events-none fixed top-28 left-1/2 -translate-x-1/2 z-[150] flex items-center gap-3 rounded-full bg-[#1A1A1A] text-[#FFFF32] px-6 py-3 shadow-2xl border-2 border-[#FFFF32]/60"
             >
-              <img src={MOUNIR_COIN_SRC} alt="" className="h-6 w-6 object-contain" />
-              <span>+{coinBurst} {isAr ? "منير" : "Mounir"}</span>
+              <motion.img
+                animate={{ rotate: [0, -14, 14, 0], scale: [1, 1.15, 1] }}
+                transition={{ duration: 0.6 }}
+                src={MOUNIR_COIN_SRC}
+                alt="Mounir"
+                className="h-14 w-14 object-contain drop-shadow-[0_0_12px_rgba(255,255,50,0.65)]"
+              />
+              <div className="flex flex-col leading-none">
+                <span className="text-2xl font-black tracking-tight">
+                  +{coinBurst}
+                </span>
+                <span className="text-[11px] font-extrabold text-[#FF9ACC] uppercase tracking-wider mt-0.5">
+                  {isAr ? "منير!" : "MOUNIR!"}
+                </span>
+              </div>
             </motion.div>
           )}
         </AnimatePresence>
 
         {/* Sticky Top App Header */}
-        <header className="sticky top-0 z-40 px-5 pt-4 pb-3 bg-[#F6EDDD]/85 backdrop-blur-xl border-b border-black/5">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-[#9966FF]">
-                {isAr ? "ذا جود نيوز" : "THE GOOD NEWS"}
+        <header className="sticky top-0 z-40 px-5 pt-4 pb-3 bg-[#F6EDDD]/88 backdrop-blur-xl border-b border-black/5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <p className="text-[10px] font-black uppercase tracking-widest text-[#9966FF]">
+                {isAr ? "ذا جود نيوز ✨" : "THE GOOD NEWS ✨"}
               </p>
-              <h1 className="text-lg font-black leading-tight">
+              <h1 className="text-lg font-black leading-tight truncate">
                 {tab === "home"
                   ? isAr
-                    ? "صباح الخير! ☀️"
-                    : "Hey, Sunshine! ☀️"
+                    ? "يا هلا بالروقان! ☀️"
+                    : "Hey, bestie! ☀️"
                   : tab === "stories"
                   ? isAr
-                    ? "أخبار حلوة"
-                    : "Good Stories"
+                    ? "أخبار تفرّح القلب"
+                    : "Good Vibes Feed"
                   : tab === "rewards"
                   ? isAr
-                    ? "مكافآت منير"
-                    : "Mounir Rewards"
+                    ? "عروض ومكافآت منير"
+                    : "Perks & Rewards"
                   : isAr
-                  ? "الإعدادات"
+                  ? "الإعدادات وحسابك"
                   : "Settings"}
               </h1>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5 shrink-0">
               {/* Account / Sign In Button */}
               <button
                 type="button"
@@ -412,13 +481,13 @@ export function PwaAppShell() {
                     ? "تسجيل الدخول"
                     : "Sign In"
                 }
-                className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/85 border border-black/10 text-[#1A1A1A] shadow-sm active:scale-95 transition"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/90 border border-black/10 text-[#1A1A1A] shadow-sm active:scale-95 transition"
               >
                 <User className="w-4 h-4" />
               </button>
 
               {/* Streak Pill */}
-              <div className="inline-flex items-center gap-1 rounded-full bg-white/80 border border-black/10 px-2.5 py-1.5 text-xs font-extrabold text-orange-600 shadow-sm">
+              <div className="inline-flex items-center gap-1 rounded-full bg-white/90 border border-black/10 px-2.5 py-1.5 text-xs font-extrabold text-orange-600 shadow-sm">
                 <Flame className="w-3.5 h-3.5 fill-orange-500 text-orange-500" />
                 <span>{state.streak}</span>
               </div>
@@ -457,24 +526,26 @@ export function PwaAppShell() {
                 className="space-y-5"
               >
                 {/* Hero Featured Gamified Card */}
-                <div className="relative rounded-[2rem] bg-[#1A1A1A] text-[#F6EDDD] p-5 shadow-xl overflow-hidden">
-                  <div className="pointer-events-none absolute -top-10 -right-10 h-36 w-36 rounded-full bg-[#FF9ACC]/35 blur-2xl" />
-                  <div className="pointer-events-none absolute -bottom-10 -left-10 h-32 w-32 rounded-full bg-[#FFFF32]/25 blur-2xl" />
+                <div className="relative rounded-[2.25rem] bg-[#1A1A1A] text-[#F6EDDD] p-5 shadow-xl overflow-hidden">
+                  <div className="pointer-events-none absolute -top-10 -right-10 h-40 w-40 rounded-full bg-[#FF9ACC]/40 blur-2xl" />
+                  <div className="pointer-events-none absolute -bottom-10 -left-10 h-36 w-36 rounded-full bg-[#FFFF32]/30 blur-2xl" />
 
                   <div className="relative z-10 space-y-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFFF32] text-[#1A1A1A] px-3 py-1 text-[11px] font-black">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFFF32] text-[#1A1A1A] px-3 py-1 text-[11px] font-black shadow-sm">
                         <img
                           src={MOUNIR_COIN_SRC}
                           alt="Mounir"
                           className="h-4 w-4 object-contain"
                         />
-                        {isAr ? `اقرأ واربح +${featuredStory.coins} منير` : `Read & earn +${featuredStory.coins} Mounir`}
+                        {isAr
+                          ? `اقرأ وخد +${featuredStory.coins} منير`
+                          : `Read & grab +${featuredStory.coins} Mounir`}
                       </span>
                       {state.claimedStoryIds.includes(featuredStory.id) && (
                         <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 text-emerald-300 px-2.5 py-1 text-[10px] font-bold">
                           <CheckCircle2 className="w-3 h-3" />
-                          {isAr ? "تمت القراءة" : "Claimed"}
+                          {isAr ? "اتقرأت تمام" : "Claimed"}
                         </span>
                       )}
                     </div>
@@ -486,48 +557,85 @@ export function PwaAppShell() {
                       {isAr ? featuredStory.summary.ar : featuredStory.summary.en}
                     </p>
 
-                    <button
-                      type="button"
-                      onClick={() => setActiveStory(featuredStory)}
-                      className="mt-1 inline-flex items-center gap-2 rounded-2xl bg-[#FF9ACC] hover:bg-[#ff85c0] text-[#1A1A1A] px-4 py-2.5 text-xs font-black shadow-md active:scale-95 transition"
-                    >
-                      <span>
-                        {state.claimedStoryIds.includes(featuredStory.id)
-                          ? isAr
-                            ? "أعد قراءة القصة"
-                            : "Read Again"
-                          : isAr
-                          ? "اقرأ القصة الآن"
-                          : "Read This Good News"}
-                      </span>
-                      <ChevronRight className={`w-4 h-4 ${isAr ? "rotate-180" : ""}`} />
-                    </button>
+                    <div className="flex items-center gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => setActiveStory(featuredStory)}
+                        className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-2xl bg-[#FF9ACC] hover:bg-[#ff85c0] text-[#1A1A1A] px-4 py-2.5 text-xs font-black shadow-md active:scale-95 transition"
+                      >
+                        <span>
+                          {state.claimedStoryIds.includes(featuredStory.id)
+                            ? isAr
+                              ? "اقرأها تاني"
+                              : "Read Again"
+                            : isAr
+                            ? "يلا نقرأها"
+                            : "Read Now"}
+                        </span>
+                        <ChevronRight
+                          className={`w-4 h-4 ${isAr ? "rotate-180" : ""}`}
+                        />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleShareStory(featuredStory)}
+                        className="inline-flex items-center justify-center gap-1.5 rounded-2xl bg-white/15 hover:bg-white/25 text-[#FFFF32] px-3.5 py-2.5 text-xs font-black active:scale-95 transition"
+                      >
+                        <Share2 className="w-4 h-4" />
+                        <span>
+                          {isAr
+                            ? `+${featuredStory.shareCoins}`
+                            : `+${featuredStory.shareCoins}`}
+                        </span>
+                      </button>
+                    </div>
                   </div>
                 </div>
 
-                {/* Level Progress Card */}
-                <div className="rounded-[1.75rem] bg-white/80 backdrop-blur-sm border border-black/5 p-4 shadow-sm space-y-2.5">
+                {/* Clickable Level Progress Card (opens ALL levels!) */}
+                <button
+                  type="button"
+                  onClick={() => setShowLevelsSheet(true)}
+                  className="w-full text-start rounded-[1.85rem] bg-white/90 hover:bg-white border-2 border-black/5 hover:border-[#9966FF]/40 p-4 shadow-sm hover:shadow-md transition active:scale-[0.98] space-y-2.5"
+                >
                   <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-3">
-                      <div className="h-12 w-12 rounded-2xl bg-[#FFFF32]/50 border border-black/10 flex items-center justify-center">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="h-12 w-12 shrink-0 rounded-2xl bg-[#FFFF32]/55 border border-black/10 flex items-center justify-center">
                         <img
                           src={MOUNIR_COIN_SRC}
                           alt="Mounir"
                           className="h-9 w-9 object-contain"
                         />
                       </div>
-                      <div>
-                        <p className="text-[10px] font-bold uppercase tracking-wider text-neutral-500">
-                          {isAr ? `المستوى ${levelInfo.level}` : `Level ${levelInfo.level}`}
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <p className="text-[10px] font-black uppercase tracking-wider text-[#9966FF]">
+                            {isAr
+                              ? `ليفل ${levelInfo.level} من ${LEVELS.length}`
+                              : `Level ${levelInfo.level} of ${LEVELS.length}`}
+                          </p>
+                          <span className="text-xs">{levelInfo.emoji}</span>
+                        </div>
+                        <p className="text-sm font-black truncate">
+                          {levelInfo.name}
                         </p>
-                        <p className="text-sm font-black">{levelInfo.name}</p>
                       </div>
                     </div>
-                    <span className="text-xs font-extrabold text-[#9966FF]">
-                      {state.totalEarned} / {levelInfo.next}
-                    </span>
+
+                    <div className="flex items-center gap-1 shrink-0">
+                      <span className="text-xs font-black text-[#6D28D9]">
+                        {state.totalEarned}/{levelInfo.next}
+                      </span>
+                      <ChevronRight
+                        className={`w-4 h-4 text-neutral-400 ${
+                          isAr ? "rotate-180" : ""
+                        }`}
+                      />
+                    </div>
                   </div>
-                  <div className="h-2.5 w-full rounded-full bg-black/10 overflow-hidden">
+
+                  <div className="h-3 w-full rounded-full bg-black/10 overflow-hidden">
                     <motion.div
                       initial={{ width: 0 }}
                       animate={{ width: `${levelInfo.progress}%` }}
@@ -535,16 +643,28 @@ export function PwaAppShell() {
                       className="h-full rounded-full bg-gradient-to-r from-[#FF9ACC] via-[#9966FF] to-[#FFFF32]"
                     />
                   </div>
-                </div>
+                  <p className="text-[11px] font-bold text-neutral-500 flex items-center justify-between">
+                    <span>
+                      {isAr
+                        ? "دوس هنا وشوف كل الليفلات 👀"
+                        : "Tap to view all levels 👀"}
+                    </span>
+                    <span className="text-[#9966FF]">
+                      {levelInfo.progress}%
+                    </span>
+                  </p>
+                </button>
 
                 {/* Daily Quests */}
                 <section className="space-y-3">
                   <div className="flex items-center justify-between">
                     <h3 className="text-sm font-black flex items-center gap-1.5">
                       <Sun className="w-4 h-4 text-[#9966FF]" />
-                      <span>{isAr ? "مهام اليوم السريعة" : "Daily Mounir Quests"}</span>
+                      <span>
+                        {isAr ? "مهام سريعة النهارده" : "Today's Quick Quests"}
+                      </span>
                     </h3>
-                    <span className="text-[11px] font-bold text-neutral-500">
+                    <span className="rounded-full bg-white/80 px-2.5 py-0.5 text-[11px] font-black text-[#6D28D9]">
                       {state.claimedQuestIds.length}/{DAILY_QUESTS.length}
                     </span>
                   </div>
@@ -553,21 +673,25 @@ export function PwaAppShell() {
                     {DAILY_QUESTS.map((quest) => {
                       const claimed = state.claimedQuestIds.includes(quest.id);
                       const Icon =
-                        quest.icon === "heart" ? Heart : Sun;
+                        quest.icon === "heart"
+                          ? Heart
+                          : quest.icon === "sparkles"
+                          ? Sparkles
+                          : Sun;
                       return (
                         <div
                           key={quest.id}
-                          className="flex items-center justify-between gap-3 rounded-2xl bg-white/85 border border-black/5 p-3.5 shadow-sm"
+                          className="flex items-center justify-between gap-3 rounded-[1.5rem] bg-white/90 border border-black/5 p-3.5 shadow-sm"
                         >
                           <div className="flex items-center gap-3 min-w-0">
                             <div
-                              className={`h-10 w-10 shrink-0 rounded-xl flex items-center justify-center ${
+                              className={`h-11 w-11 shrink-0 rounded-2xl flex items-center justify-center ${
                                 claimed
                                   ? "bg-emerald-100 text-emerald-700"
                                   : quest.icon === "heart"
-                                  ? "bg-[#FF9ACC]/45 text-[#1A1A1A]"
+                                  ? "bg-[#FF9ACC]/50 text-[#1A1A1A]"
                                   : quest.icon === "sun"
-                                  ? "bg-[#FFFF32]/65 text-[#1A1A1A]"
+                                  ? "bg-[#FFFF32]/70 text-[#1A1A1A]"
                                   : "bg-[#9966FF]/20 text-[#6D28D9]"
                               }`}
                             >
@@ -582,7 +706,9 @@ export function PwaAppShell() {
                                 {isAr ? quest.title.ar : quest.title.en}
                               </p>
                               <p className="text-[11px] text-neutral-600 line-clamp-1">
-                                {isAr ? quest.description.ar : quest.description.en}
+                                {isAr
+                                  ? quest.description.ar
+                                  : quest.description.en}
                               </p>
                             </div>
                           </div>
@@ -598,14 +724,14 @@ export function PwaAppShell() {
                             }`}
                           >
                             {claimed ? (
-                              <span>{isAr ? "تم" : "Done"}</span>
+                              <span>{isAr ? "تمام" : "Done"}</span>
                             ) : (
                               <>
                                 <span>+{quest.coins}</span>
                                 <img
                                   src={MOUNIR_COIN_SRC}
                                   alt=""
-                                  className="h-3.5 w-3.5 object-contain"
+                                  className="h-4 w-4 object-contain"
                                 />
                               </>
                             )}
@@ -616,44 +742,102 @@ export function PwaAppShell() {
                   </div>
                 </section>
 
-                {/* Quick Notification Prompt Banner if not subscribed */}
-                {!notifLoading && !isSubscribed && (
+                {/* Sponsored Partners Section on Homepage */}
+                <section className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-black flex items-center gap-1.5">
+                      <span>🤝</span>
+                      <span>
+                        {isAr ? "شركاؤنا الجامدين" : "Our Partners"}
+                      </span>
+                    </h3>
+                    <span className="rounded-full bg-[#FFFF32]/80 border border-black/10 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-[#1A1A1A]">
+                      {isAr ? "برعاية" : "Sponsored"}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2.5">
+                    {SPONSORED_PARTNERS.map((partner) => (
+                      <div
+                        key={partner.id}
+                        className="rounded-[1.5rem] bg-white/90 border border-black/5 p-3.5 shadow-sm flex flex-col justify-between gap-2.5 hover:shadow-md transition"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div
+                            className="h-11 w-11 rounded-2xl flex items-center justify-center overflow-hidden border border-black/5 p-1.5 shrink-0"
+                            style={{ backgroundColor: `${partner.accentColor}40` }}
+                          >
+                            {partner.logo ? (
+                              <img
+                                src={partner.logo}
+                                alt={isAr ? partner.name.ar : partner.name.en}
+                                className="h-full w-full object-contain"
+                              />
+                            ) : (
+                              <span className="text-xl">{partner.emoji}</span>
+                            )}
+                          </div>
+                          <span className="rounded-full bg-black/5 px-2 py-0.5 text-[9px] font-extrabold text-neutral-600">
+                            {isAr ? partner.badge.ar : partner.badge.en}
+                          </span>
+                        </div>
+                        <div>
+                          <p className="text-xs font-black leading-tight">
+                            {isAr ? partner.name.ar : partner.name.en}
+                          </p>
+                          <p className="text-[10px] text-neutral-500 mt-0.5 line-clamp-1">
+                            {isAr ? partner.tagline.ar : partner.tagline.en}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Quick CTA to Partner Coffee Offers */}
                   <button
                     type="button"
-                    onClick={() => setShowOnboarding(true)}
-                    className="w-full flex items-center justify-between gap-3 rounded-2xl bg-[#9966FF]/15 border border-[#9966FF]/30 p-4 text-start active:scale-[0.98] transition"
+                    onClick={() => setTab("rewards")}
+                    className="w-full flex items-center justify-between gap-3 rounded-2xl bg-[#FFFF32]/55 hover:bg-[#FFFF32]/75 border border-black/10 p-3.5 text-start transition active:scale-[0.98]"
                   >
                     <div className="flex items-center gap-3">
-                      <div className="h-10 w-10 rounded-xl bg-[#9966FF] text-white flex items-center justify-center shrink-0">
-                        <Bell className="w-5 h-5" />
+                      <div className="h-9 w-9 rounded-xl bg-[#1A1A1A] text-[#FFFF32] flex items-center justify-center shrink-0">
+                        <Coffee className="w-4 h-4" />
                       </div>
                       <div>
-                        <p className="text-xs font-black text-[#1A1A1A]">
-                          {isAr ? "فعّل الإشعارات" : "Turn on Good News alerts"}
+                        <p className="text-xs font-black">
+                          {isAr
+                            ? "بدّل عملات منير بقهوة ببلاش ☕"
+                            : "Swap Mounir for free coffee ☕"}
                         </p>
                         <p className="text-[11px] text-neutral-700">
                           {isAr
-                            ? "لا تفوّت عملات منير اليومية!"
-                            : "Get notified when +10 Mounir stories drop"}
+                            ? "شوف كل عروض شركائنا دلوقتي"
+                            : "Check out all partner offers"}
                         </p>
                       </div>
                     </div>
-                    <ChevronRight className={`w-4 h-4 text-[#6D28D9] shrink-0 ${isAr ? "rotate-180" : ""}`} />
+                    <ChevronRight
+                      className={`w-4 h-4 text-[#1A1A1A] shrink-0 ${
+                        isAr ? "rotate-180" : ""
+                      }`}
+                    />
                   </button>
-                )}
+                </section>
 
                 {/* Link to Explore Good Space */}
                 <Link
                   href={`/${locale}/the-good-space`}
-                  className="flex items-center justify-between rounded-2xl bg-[#FF9ACC]/30 border border-[#FF9ACC]/60 p-4 hover:bg-[#FF9ACC]/45 transition"
+                  className="flex items-center justify-between rounded-[1.5rem] bg-[#FF9ACC]/35 border border-[#FF9ACC]/60 p-4 hover:bg-[#FF9ACC]/50 transition active:scale-[0.98]"
                 >
                   <div>
                     <p className="text-xs font-black">
-                      {isAr ? "استكشف ورش The Good Space" : "Explore The Good Space"}
+                      {isAr
+                        ? "جرّب ورش The Good Space 🎨"
+                        : "Vibe at The Good Space 🎨"}
                     </p>
                     <p className="text-[11px] text-neutral-700">
                       {isAr
-                        ? "احجز ورشتك الإبداعية القادمة"
+                        ? "احجز مكانك في أقرب ورشة إبداعية"
                         : "Book your next creative workshop"}
                     </p>
                   </div>
@@ -675,20 +859,20 @@ export function PwaAppShell() {
                 {/* Category Chips */}
                 <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-hide">
                   {[
-                    { id: "all", label: isAr ? "الكل" : "All" },
-                    { id: "science", label: isAr ? "ابتكار" : "Innovation" },
+                    { id: "all", label: isAr ? "الكل ✨" : "All ✨" },
+                    { id: "science", label: isAr ? "ابتكار" : "Glow Up" },
                     { id: "community", label: isAr ? "مجتمع" : "Community" },
-                    { id: "nature", label: isAr ? "طبيعة" : "Nature" },
-                    { id: "kindness", label: isAr ? "لطف" : "Kindness" },
+                    { id: "nature", label: isAr ? "طبيعة" : "Earth Love" },
+                    { id: "kindness", label: isAr ? "جبر خواطر" : "Kindness" },
                   ].map((cat) => (
                     <button
                       key={cat.id}
                       type="button"
                       onClick={() => setCategoryFilter(cat.id)}
-                      className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
+                      className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-black transition active:scale-95 ${
                         categoryFilter === cat.id
                           ? "bg-[#1A1A1A] text-[#FFFF32]"
-                          : "bg-white/80 text-neutral-700 border border-black/10"
+                          : "bg-white/85 text-neutral-700 border border-black/10"
                       }`}
                     >
                       {cat.label}
@@ -700,49 +884,84 @@ export function PwaAppShell() {
                 <div className="space-y-3.5">
                   {filteredStories.map((story) => {
                     const claimed = state.claimedStoryIds.includes(story.id);
+                    const shared = state.sharedStoryIds.includes(story.id);
                     return (
-                      <motion.button
+                      <div
                         key={story.id}
-                        whileTap={{ scale: 0.98 }}
-                        type="button"
-                        onClick={() => setActiveStory(story)}
-                        className="w-full text-start rounded-[1.75rem] bg-white/90 border border-black/5 p-4 shadow-sm hover:shadow-md transition space-y-2.5"
+                        className="rounded-[1.85rem] bg-white/95 border border-black/5 p-4 shadow-sm hover:shadow-md transition space-y-3"
                       >
-                        <div className="flex items-center justify-between gap-2">
-                          <span
-                            className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold text-[#1A1A1A]"
-                            style={{ backgroundColor: `${story.accentColor}55` }}
-                          >
-                            <span>{story.emoji}</span>
-                            <span>
-                              {isAr ? story.categoryLabel.ar : story.categoryLabel.en}
+                        <button
+                          type="button"
+                          onClick={() => setActiveStory(story)}
+                          className="w-full text-start space-y-2"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span
+                              className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-black text-[#1A1A1A]"
+                              style={{ backgroundColor: `${story.accentColor}55` }}
+                            >
+                              <span>{story.emoji}</span>
+                              <span>
+                                {isAr
+                                  ? story.categoryLabel.ar
+                                  : story.categoryLabel.en}
+                              </span>
                             </span>
+
+                            {claimed ? (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 text-emerald-800 px-2.5 py-1 text-[10px] font-bold">
+                                <CheckCircle2 className="w-3 h-3" />
+                                {isAr ? "اتحسبت" : "Earned"}
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-[#1A1A1A] text-[#FFFF32] px-2.5 py-1 text-[10px] font-black">
+                                <img
+                                  src={MOUNIR_COIN_SRC}
+                                  alt=""
+                                  className="h-3.5 w-3.5 object-contain"
+                                />
+                                +{story.coins}
+                              </span>
+                            )}
+                          </div>
+
+                          <h3 className="text-sm font-black leading-snug">
+                            {isAr ? story.title.ar : story.title.en}
+                          </h3>
+                          <p className="text-xs text-neutral-600 line-clamp-2">
+                            {isAr ? story.summary.ar : story.summary.en}
+                          </p>
+                        </button>
+
+                        {/* Quick Share Row */}
+                        <div className="flex items-center justify-between pt-2 border-t border-black/5">
+                          <span className="text-[10px] font-bold text-neutral-400">
+                            {isAr
+                              ? story.publishedLabel.ar
+                              : story.publishedLabel.en}
                           </span>
-
-                          {claimed ? (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 text-emerald-800 px-2.5 py-1 text-[10px] font-bold">
-                              <CheckCircle2 className="w-3 h-3" />
-                              {isAr ? "تم الاستلام" : "Earned"}
+                          <button
+                            type="button"
+                            onClick={() => handleShareStory(story)}
+                            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[10px] font-black transition active:scale-95 ${
+                              shared
+                                ? "bg-[#9966FF]/15 text-[#6D28D9]"
+                                : "bg-[#FF9ACC]/55 hover:bg-[#FF9ACC] text-[#1A1A1A]"
+                            }`}
+                          >
+                            <Share2 className="w-3 h-3" />
+                            <span>
+                              {shared
+                                ? isAr
+                                  ? "شير تاني"
+                                  : "Share again"
+                                : isAr
+                                ? `شير وخد +${story.shareCoins}`
+                                : `Share +${story.shareCoins}`}
                             </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-[#1A1A1A] text-[#FFFF32] px-2.5 py-1 text-[10px] font-black">
-                              <img
-                                src={MOUNIR_COIN_SRC}
-                                alt=""
-                                className="h-3.5 w-3.5 object-contain"
-                              />
-                              +{story.coins}
-                            </span>
-                          )}
+                          </button>
                         </div>
-
-                        <h3 className="text-sm font-black leading-snug">
-                          {isAr ? story.title.ar : story.title.en}
-                        </h3>
-                        <p className="text-xs text-neutral-600 line-clamp-2">
-                          {isAr ? story.summary.ar : story.summary.en}
-                        </p>
-                      </motion.button>
+                      </div>
                     );
                   })}
                 </div>
@@ -760,86 +979,220 @@ export function PwaAppShell() {
                 className="space-y-5"
               >
                 {/* Mounir Wallet Hero */}
-                <div className="rounded-[2rem] bg-gradient-to-br from-[#FF9ACC] via-[#F6EDDD] to-[#FFFF32] border-2 border-black/10 p-6 shadow-md text-center space-y-2">
+                <div className="rounded-[2.25rem] bg-gradient-to-br from-[#FF9ACC] via-[#F6EDDD] to-[#FFFF32] border-2 border-black/10 p-6 shadow-md text-center space-y-2">
                   <motion.img
-                    animate={{ rotate: [0, 6, -6, 0] }}
-                    transition={{ repeat: Infinity, duration: 5, ease: "easeInOut" }}
+                    animate={{ rotate: [0, 8, -8, 0] }}
+                    transition={{ repeat: Infinity, duration: 4.5, ease: "easeInOut" }}
                     src={MOUNIR_COIN_SRC}
                     alt="Mounir Coin"
-                    className="h-16 w-16 mx-auto object-contain drop-shadow-md"
+                    className="h-20 w-20 mx-auto object-contain drop-shadow-md"
                   />
-                  <p className="text-xs font-bold uppercase tracking-widest text-neutral-700">
+                  <p className="text-xs font-black uppercase tracking-widest text-neutral-700">
                     {isAr ? "رصيدك من عملات منير" : "Your Mounir Balance"}
                   </p>
                   <p className="text-4xl font-black text-[#1A1A1A]">
                     {state.balance}
                   </p>
-                  <div className="inline-flex items-center gap-1.5 rounded-full bg-white/80 px-3 py-1 text-[11px] font-bold text-[#6D28D9]">
+                  <button
+                    type="button"
+                    onClick={() => setShowLevelsSheet(true)}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3.5 py-1.5 text-[11px] font-black text-[#6D28D9] shadow-sm active:scale-95 transition"
+                  >
                     <Award className="w-3.5 h-3.5" />
-                    <span>{levelInfo.name}</span>
+                    <span>
+                      {isAr ? `ليفل ${levelInfo.level}: ` : `Lv.${levelInfo.level}: `}
+                      {levelInfo.name}
+                    </span>
+                  </button>
+                </div>
+
+                {/* Partner Offers Section */}
+                <section className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-black flex items-center gap-1.5">
+                      <span>☕</span>
+                      <span>
+                        {isAr ? "عروض شركائنا" : "Partner Offers"}
+                      </span>
+                    </h3>
+                    <span className="rounded-full bg-[#FF9ACC]/45 px-2.5 py-0.5 text-[10px] font-black text-[#1A1A1A]">
+                      {isAr ? "حصري ليك" : "Exclusive"}
+                    </span>
                   </div>
-                </div>
 
-                {/* Rewards Grid */}
-                <div className="grid grid-cols-1 gap-3">
-                  {MOUNIR_REWARDS.map((reward) => {
-                    const redeemed = state.redeemedRewardIds.includes(reward.id);
-                    const canAfford = state.balance >= reward.cost;
-                    return (
-                      <div
-                        key={reward.id}
-                        className="flex items-center justify-between gap-3 rounded-[1.5rem] bg-white/90 border border-black/5 p-4 shadow-sm"
-                      >
-                        <div className="flex items-center gap-3 min-w-0">
-                          <div
-                            className="h-12 w-12 shrink-0 rounded-2xl flex items-center justify-center text-2xl border border-black/5"
-                            style={{ backgroundColor: `${reward.accentColor}45` }}
-                          >
-                            {reward.emoji}
-                          </div>
-                          <div className="min-w-0">
-                            <p className="text-xs font-black leading-snug">
-                              {isAr ? reward.title.ar : reward.title.en}
-                            </p>
-                            <p className="text-[11px] text-neutral-600 line-clamp-1 mt-0.5">
-                              {isAr ? reward.description.ar : reward.description.en}
-                            </p>
-                          </div>
-                        </div>
-
-                        <button
-                          type="button"
-                          disabled={redeemed}
-                          onClick={() => handleRedeemReward(reward)}
-                          className={`shrink-0 inline-flex items-center gap-1 rounded-xl px-3 py-2 text-[11px] font-black transition active:scale-95 ${
-                            redeemed
-                              ? "bg-emerald-100 text-emerald-800"
-                              : canAfford
-                              ? "bg-[#1A1A1A] text-[#FFFF32] hover:bg-neutral-800 shadow-sm"
-                              : "bg-black/10 text-neutral-500"
-                          }`}
+                  <div className="space-y-3">
+                    {partnerOffers.map((reward) => {
+                      const redeemed = state.redeemedRewardIds.includes(reward.id);
+                      const canAfford = state.balance >= reward.cost;
+                      return (
+                        <div
+                          key={reward.id}
+                          className="rounded-[1.65rem] bg-white/95 border border-black/5 p-4 shadow-sm space-y-3"
                         >
-                          {redeemed ? (
-                            <span>{isAr ? "تم" : "Owned"}</span>
-                          ) : (
-                            <>
-                              <img
-                                src={MOUNIR_COIN_SRC}
-                                alt=""
-                                className="h-3.5 w-3.5 object-contain"
-                              />
-                              <span>{reward.cost}</span>
-                            </>
+                          <div className="flex items-center justify-between gap-3">
+                            <div className="flex items-center gap-3 min-w-0">
+                              <div
+                                className="h-13 w-13 shrink-0 rounded-2xl flex items-center justify-center text-2xl border border-black/5 p-2.5"
+                                style={{
+                                  backgroundColor: `${reward.accentColor}45`,
+                                }}
+                              >
+                                {reward.emoji}
+                              </div>
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-1.5 flex-wrap">
+                                  <span className="rounded-full bg-[#9966FF]/15 px-2 py-0.5 text-[9px] font-black text-[#6D28D9]">
+                                    {isAr
+                                      ? reward.partnerName?.ar
+                                      : reward.partnerName?.en}
+                                  </span>
+                                  <span className="text-[9px] font-bold text-neutral-400">
+                                    {isAr
+                                      ? reward.partnerCategory?.ar
+                                      : reward.partnerCategory?.en}
+                                  </span>
+                                </div>
+                                <p className="text-xs font-black leading-snug mt-1">
+                                  {isAr ? reward.title.ar : reward.title.en}
+                                </p>
+                                <p className="text-[11px] text-neutral-600 line-clamp-2 mt-0.5">
+                                  {isAr
+                                    ? reward.description.ar
+                                    : reward.description.en}
+                                </p>
+                              </div>
+                            </div>
+
+                            <button
+                              type="button"
+                              disabled={redeemed}
+                              onClick={() => handleRedeemReward(reward)}
+                              className={`shrink-0 inline-flex items-center gap-1 rounded-xl px-3 py-2 text-[11px] font-black transition active:scale-95 ${
+                                redeemed
+                                  ? "bg-emerald-100 text-emerald-800"
+                                  : canAfford
+                                  ? "bg-[#1A1A1A] text-[#FFFF32] hover:bg-neutral-800 shadow-sm"
+                                  : "bg-black/10 text-neutral-500"
+                              }`}
+                            >
+                              {redeemed ? (
+                                <span>{isAr ? "معاك!" : "Owned"}</span>
+                              ) : (
+                                <>
+                                  <img
+                                    src={MOUNIR_COIN_SRC}
+                                    alt=""
+                                    className="h-4 w-4 object-contain"
+                                  />
+                                  <span>{reward.cost}</span>
+                                </>
+                              )}
+                            </button>
+                          </div>
+
+                          {/* Show Partner Voucher Code once redeemed */}
+                          {redeemed && reward.code && (
+                            <div className="flex items-center justify-between gap-2 rounded-xl bg-emerald-50 border border-dashed border-emerald-400 px-3 py-2">
+                              <div>
+                                <p className="text-[9px] font-bold uppercase text-emerald-700">
+                                  {isAr
+                                    ? "وري الكود ده للكاشير"
+                                    : "Show code at checkout"}
+                                </p>
+                                <p className="text-xs font-black tracking-wider text-emerald-900">
+                                  {reward.code}
+                                </p>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => handleCopyCode(reward)}
+                                className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 text-white px-2.5 py-1.5 text-[10px] font-black active:scale-95 transition"
+                              >
+                                {copiedCodeId === reward.id ? (
+                                  <Check className="w-3 h-3" />
+                                ) : (
+                                  <Copy className="w-3 h-3" />
+                                )}
+                                <span>{isAr ? "نسخ" : "Copy"}</span>
+                              </button>
+                            </div>
                           )}
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </section>
+
+                {/* Mounir Swag & Badges */}
+                <section className="space-y-3">
+                  <h3 className="text-sm font-black flex items-center gap-1.5">
+                    <span>✨</span>
+                    <span>
+                      {isAr ? "هدايا منير جوه التطبيق" : "Mounir Swag & Badges"}
+                    </span>
+                  </h3>
+                  <div className="grid grid-cols-1 gap-2.5">
+                    {appRewards.map((reward) => {
+                      const redeemed = state.redeemedRewardIds.includes(reward.id);
+                      const canAfford = state.balance >= reward.cost;
+                      return (
+                        <div
+                          key={reward.id}
+                          className="flex items-center justify-between gap-3 rounded-[1.5rem] bg-white/90 border border-black/5 p-3.5 shadow-sm"
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div
+                              className="h-12 w-12 shrink-0 rounded-2xl flex items-center justify-center text-2xl border border-black/5"
+                              style={{ backgroundColor: `${reward.accentColor}45` }}
+                            >
+                              {reward.emoji}
+                            </div>
+                            <div className="min-w-0">
+                              <p className="text-xs font-black leading-snug">
+                                {isAr ? reward.title.ar : reward.title.en}
+                              </p>
+                              <p className="text-[11px] text-neutral-600 line-clamp-1 mt-0.5">
+                                {isAr
+                                  ? reward.description.ar
+                                  : reward.description.en}
+                              </p>
+                            </div>
+                          </div>
+
+                          <button
+                            type="button"
+                            disabled={redeemed}
+                            onClick={() => handleRedeemReward(reward)}
+                            className={`shrink-0 inline-flex items-center gap-1 rounded-xl px-3 py-2 text-[11px] font-black transition active:scale-95 ${
+                              redeemed
+                                ? "bg-emerald-100 text-emerald-800"
+                                : canAfford
+                                ? "bg-[#1A1A1A] text-[#FFFF32] hover:bg-neutral-800 shadow-sm"
+                                : "bg-black/10 text-neutral-500"
+                            }`}
+                          >
+                            {redeemed ? (
+                              <span>{isAr ? "معاك!" : "Owned"}</span>
+                            ) : (
+                              <>
+                                <img
+                                  src={MOUNIR_COIN_SRC}
+                                  alt=""
+                                  className="h-3.5 w-3.5 object-contain"
+                                />
+                                <span>{reward.cost}</span>
+                              </>
+                            )}
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </section>
               </motion.div>
             )}
 
-            {/* ───────────────── SETTINGS TAB ───────────────── */}
+            {/* ───────────────── SETTINGS TAB (NO PUSH NOTIFICATIONS) ───────────────── */}
             {tab === "settings" && (
               <motion.div
                 key="settings"
@@ -850,16 +1203,16 @@ export function PwaAppShell() {
                 className="space-y-4"
               >
                 {/* Account / Login / Sign Up Card */}
-                <div className="rounded-[1.75rem] bg-white/90 border border-black/5 p-5 shadow-sm space-y-3.5">
+                <div className="rounded-[1.85rem] bg-white/95 border border-black/5 p-5 shadow-sm space-y-3.5">
                   {authStatus === "authenticated" && session?.user ? (
                     <>
                       <div className="flex items-center gap-3">
-                        <div className="h-11 w-11 rounded-full bg-[#FFFF32]/70 border border-black/10 flex items-center justify-center shrink-0">
+                        <div className="h-12 w-12 rounded-full bg-[#FFFF32]/75 border border-black/10 flex items-center justify-center shrink-0">
                           <User className="w-5 h-5 text-[#1A1A1A]" />
                         </div>
                         <div className="min-w-0">
                           <p className="text-sm font-black truncate">
-                            {session.user.firstName || session.user.name || "Member"}
+                            {session.user.firstName || session.user.name || "Bestie"}
                           </p>
                           <p className="text-[11px] text-neutral-500 truncate">
                             {session.user.email}
@@ -869,15 +1222,15 @@ export function PwaAppShell() {
                       <div className="grid grid-cols-2 gap-2">
                         <Link
                           href={`/${locale}/account`}
-                          className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#1A1A1A] text-[#FFFF32] py-2.5 text-xs font-bold hover:bg-neutral-800 transition"
+                          className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#1A1A1A] text-[#FFFF32] py-2.5 text-xs font-black hover:bg-neutral-800 transition"
                         >
                           <User className="w-3.5 h-3.5" />
-                          <span>{isAr ? "حسابي" : "My Account"}</span>
+                          <span>{isAr ? "بروفايلي" : "My Account"}</span>
                         </Link>
                         <button
                           type="button"
                           onClick={() => signOut({ callbackUrl: `/${locale}/app` })}
-                          className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-black/15 bg-white py-2.5 text-xs font-bold text-red-600 hover:bg-red-50 transition"
+                          className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-black/15 bg-white py-2.5 text-xs font-black text-red-600 hover:bg-red-50 transition"
                         >
                           <LogOut className="w-3.5 h-3.5" />
                           <span>{isAr ? "خروج" : "Sign Out"}</span>
@@ -887,17 +1240,17 @@ export function PwaAppShell() {
                   ) : (
                     <>
                       <div className="flex items-center gap-3">
-                        <div className="h-11 w-11 rounded-2xl bg-[#FF9ACC]/45 flex items-center justify-center shrink-0">
+                        <div className="h-12 w-12 rounded-2xl bg-[#FF9ACC]/50 flex items-center justify-center shrink-0">
                           <User className="w-5 h-5 text-[#1A1A1A]" />
                         </div>
                         <div>
                           <h3 className="text-sm font-black">
-                            {isAr ? "حسابك في ذا جود نيوز" : "Your Good News Account"}
+                            {isAr ? "أكونتك في ذا جود نيوز" : "Your Good News Account"}
                           </h3>
                           <p className="text-[11px] text-neutral-600">
                             {isAr
-                              ? "سجّل دخولك لحفظ اشتراكك وتفضيلاتك"
-                              : "Sign in to link your device & saved preferences"}
+                              ? "سجّل دخول عشان عملاتك وتقدمك يتحفظوا"
+                              : "Sign in to save your coins & vibe streak"}
                           </p>
                         </div>
                       </div>
@@ -907,200 +1260,55 @@ export function PwaAppShell() {
                           className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#1A1A1A] text-[#FFFF32] py-2.5 text-xs font-black hover:bg-neutral-800 transition"
                         >
                           <LogIn className="w-3.5 h-3.5" />
-                          <span>{isAr ? "تسجيل الدخول" : "Log In"}</span>
+                          <span>{isAr ? "دخول" : "Log In"}</span>
                         </Link>
                         <Link
                           href={`/${locale}/auth/signup`}
                           className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#FF9ACC] text-[#1A1A1A] py-2.5 text-xs font-black hover:bg-[#ff85c0] transition"
                         >
                           <UserPlus className="w-3.5 h-3.5" />
-                          <span>{isAr ? "حساب جديد" : "Sign Up"}</span>
+                          <span>{isAr ? "أكونت جديد" : "Sign Up"}</span>
                         </Link>
                       </div>
                     </>
                   )}
                 </div>
 
-                {/* Master Push Notifications Toggle Card */}
-                <div className="rounded-[1.75rem] bg-white/90 border border-black/5 p-5 shadow-sm space-y-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-start gap-3">
-                      <div
-                        className={`h-11 w-11 rounded-2xl flex items-center justify-center shrink-0 ${
-                          isSubscribed
-                            ? "bg-emerald-100 text-emerald-700"
-                            : "bg-[#FF9ACC]/45 text-[#1A1A1A]"
-                        }`}
-                      >
-                        {isSubscribed ? (
-                          <Bell className="w-5 h-5" />
-                        ) : (
-                          <BellOff className="w-5 h-5" />
-                        )}
-                      </div>
-                      <div>
-                        <h3 className="text-sm font-black">
-                          {isAr ? "الإشعارات الفورية" : "Push Notifications"}
-                        </h3>
-                        <p className="text-[11px] text-neutral-600 mt-0.5">
-                          {isSubscribed
-                            ? isAr
-                              ? "مفعّلة على هذا الجهاز"
-                              : "Enabled on this device"
-                            : isAr
-                            ? "غير مفعّلة حالياً"
-                            : "Currently turned off"}
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Accessible Pill Toggle Switch */}
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={isSubscribed}
-                      disabled={notifBusy || notifLoading}
-                      onClick={handleToggleNotifications}
-                      className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors ${
-                        isSubscribed ? "bg-[#9966FF]" : "bg-black/20"
-                      } disabled:opacity-50`}
-                    >
-                      <span
-                        className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
-                          isSubscribed
-                            ? isAr
-                              ? "-translate-x-6"
-                              : "translate-x-6"
-                            : isAr
-                            ? "-translate-x-1"
-                            : "translate-x-1"
-                        }`}
-                      />
-                    </button>
-                  </div>
-
-                  {pushEnv.needsIOSInstall && (
-                    <p className="rounded-xl bg-amber-50 border border-amber-200 p-3 text-[11px] text-amber-900">
-                      {isAr
-                        ? "على iPhone: اضغط Share ثم Add to Home Screen وافتح التطبيق لتفعيل الإشعارات."
-                        : "On iPhone/iPad: tap Share → Add to Home Screen, then open the installed app to enable notifications."}
-                    </p>
-                  )}
-
-                  {permission === "denied" && (
-                    <p className="rounded-xl bg-red-50 border border-red-200 p-3 text-[11px] text-red-700">
-                      {isAr
-                        ? "تم حظر الإشعارات من إعدادات المتصفح. يرجى السماح بها ثم إعادة المحاولة."
-                        : "Notifications are blocked in your browser/device settings. Please allow them and reload."}
-                    </p>
-                  )}
-
-                  {isSubscribed && (
-                    <button
-                      type="button"
-                      disabled={testingPush}
-                      onClick={handleSendTestPush}
-                      className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#1A1A1A] text-[#FFFF32] py-2.5 text-xs font-black hover:bg-neutral-800 disabled:opacity-60 transition"
-                    >
-                      {testingPush ? (
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                      ) : (
-                        <Send className="w-4 h-4" />
-                      )}
-                      <span>
-                        {isAr ? "إرسال إشعار تجريبي" : "Send Test Notification"}
-                      </span>
-                    </button>
-                  )}
-                </div>
-
-                {/* Notification Topic Preferences */}
-                <div className="rounded-[1.75rem] bg-white/90 border border-black/5 p-5 shadow-sm space-y-3.5">
-                  <h3 className="text-xs font-black uppercase tracking-wider text-neutral-500">
-                    {isAr ? "تفضيلات الإشعارات" : "Notification Preferences"}
-                  </h3>
-                  {(
-                    [
-                      {
-                        key: "dailyGoodNews",
-                        label: isAr ? "أخبار اليوم الإيجابية" : "Daily Good News",
-                        desc: isAr
-                          ? "قصة يومية مع +10 منير"
-                          : "One uplifting story with +10 Mounir",
-                      },
-                      {
-                        key: "workshops",
-                        label: isAr ? "ورش Good Space" : "Good Space Workshops",
-                        desc: isAr
-                          ? "مواعيد الورش والأماكن الجديدة"
-                          : "New workshop drops & seat alerts",
-                      },
-                      {
-                        key: "streakReminders",
-                        label: isAr ? "تذكير السلسلة اليومية" : "Streak Reminders",
-                        desc: isAr
-                          ? "تذكير لطيف للحفاظ على سلسلتك"
-                          : "Gentle nudge to keep your streak going",
-                      },
-                    ] as const
-                  ).map((item) => {
-                    const checked = state.notifPrefs[item.key];
-                    return (
-                      <div
-                        key={item.key}
-                        className="flex items-center justify-between gap-3"
-                      >
-                        <div>
-                          <p className="text-xs font-bold">{item.label}</p>
-                          <p className="text-[11px] text-neutral-500">{item.desc}</p>
-                        </div>
-                        <button
-                          type="button"
-                          role="switch"
-                          aria-checked={checked}
-                          onClick={() =>
-                            setState((prev) => ({
-                              ...prev,
-                              notifPrefs: {
-                                ...prev.notifPrefs,
-                                [item.key]: !prev.notifPrefs[item.key],
-                              },
-                            }))
-                          }
-                          className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
-                            checked ? "bg-[#FF9ACC]" : "bg-black/15"
-                          }`}
-                        >
-                          <span
-                            className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
-                              checked
-                                ? isAr
-                                  ? "-translate-x-6"
-                                  : "translate-x-6"
-                                : isAr
-                                ? "-translate-x-1"
-                                : "translate-x-1"
-                            }`}
-                          />
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-
                 {/* Language & Utility */}
-                <div className="rounded-[1.75rem] bg-white/90 border border-black/5 p-3 shadow-sm space-y-1">
+                <div className="rounded-[1.85rem] bg-white/95 border border-black/5 p-3 shadow-sm space-y-1">
+                  <button
+                    type="button"
+                    onClick={() => setShowLevelsSheet(true)}
+                    className="w-full flex items-center justify-between rounded-2xl px-3.5 py-3 hover:bg-black/5 transition text-start"
+                  >
+                    <div className="flex items-center gap-3">
+                      <Award className="w-4 h-4 text-[#9966FF]" />
+                      <span className="text-xs font-black">
+                        {isAr ? "كل الليفلات والبادجات" : "View All Levels"}
+                      </span>
+                    </div>
+                    <ChevronRight
+                      className={`w-4 h-4 text-neutral-400 ${
+                        isAr ? "rotate-180" : ""
+                      }`}
+                    />
+                  </button>
+
                   <Link
                     href={`/${otherLocale}/app`}
                     className="flex items-center justify-between rounded-2xl px-3.5 py-3 hover:bg-black/5 transition"
                   >
                     <div className="flex items-center gap-3">
                       <Globe className="w-4 h-4 text-[#9966FF]" />
-                      <span className="text-xs font-bold">
-                        {isAr ? "Switch to English" : "التبديل إلى العربية"}
+                      <span className="text-xs font-black">
+                        {isAr ? "Switch to English" : "حوّل لعربي"}
                       </span>
                     </div>
-                    <ChevronRight className={`w-4 h-4 text-neutral-400 ${isAr ? "rotate-180" : ""}`} />
+                    <ChevronRight
+                      className={`w-4 h-4 text-neutral-400 ${
+                        isAr ? "rotate-180" : ""
+                      }`}
+                    />
                   </Link>
 
                   <button
@@ -1110,8 +1318,10 @@ export function PwaAppShell() {
                   >
                     <div className="flex items-center gap-3">
                       <RotateCcw className="w-4 h-4 text-neutral-600" />
-                      <span className="text-xs font-bold">
-                        {isAr ? "إعادة تعيين البيانات التجريبية" : "Reset Demo Mounir Data"}
+                      <span className="text-xs font-black">
+                        {isAr
+                          ? "إعادة تعيين البيانات التجريبية"
+                          : "Reset Demo Progress"}
                       </span>
                     </div>
                   </button>
@@ -1119,22 +1329,22 @@ export function PwaAppShell() {
 
                 <Link
                   href={`/${locale}`}
-                  className="block text-center text-xs font-bold text-[#9966FF] hover:underline py-2"
+                  className="block text-center text-xs font-black text-[#9966FF] hover:underline py-2"
                 >
-                  {isAr ? "العودة للموقع الكامل" : "Open Full Website"}
+                  {isAr ? "افتح الموقع الكامل 🌐" : "Open Full Website 🌐"}
                 </Link>
               </motion.div>
             )}
           </AnimatePresence>
         </main>
 
-        {/* Bottom Floating Pill Navigation Bar */}
+        {/* Bottom Floating Pill Navigation Bar with SHARE button */}
         <nav
           aria-label="App navigation"
-          className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-2rem)] max-w-[24rem]"
+          className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-1.5rem)] max-w-[26rem]"
           style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
         >
-          <div className="flex items-center justify-around rounded-full bg-[#1A1A1A]/95 backdrop-blur-xl px-2 py-2 shadow-2xl border border-white/10">
+          <div className="flex items-center justify-around rounded-full bg-[#1A1A1A]/95 backdrop-blur-xl px-1.5 py-2 shadow-2xl border border-white/10">
             {navItems.map((item) => {
               const active = tab === item.id;
               return (
@@ -1142,8 +1352,10 @@ export function PwaAppShell() {
                   key={item.id}
                   type="button"
                   onClick={() => setTab(item.id)}
-                  className={`relative flex flex-col items-center justify-center gap-0.5 rounded-full px-4 py-2 transition-all active:scale-95 ${
-                    active ? "text-[#1A1A1A]" : "text-[#F6EDDD]/70 hover:text-[#F6EDDD]"
+                  className={`relative flex flex-col items-center justify-center gap-0.5 rounded-full px-3 py-2 transition-all active:scale-95 ${
+                    active
+                      ? "text-[#1A1A1A]"
+                      : "text-[#F6EDDD]/75 hover:text-[#F6EDDD]"
                   }`}
                 >
                   {active && (
@@ -1160,8 +1372,242 @@ export function PwaAppShell() {
                 </button>
               );
             })}
+
+            {/* Floating Share Button */}
+            <button
+              type="button"
+              onClick={() => setShowShareSheet(true)}
+              aria-label={isAr ? "شير واكسب نقاط" : "Share for points"}
+              className="relative flex flex-col items-center justify-center gap-0.5 rounded-full bg-[#FF9ACC] hover:bg-[#ff85c0] text-[#1A1A1A] px-3 py-2 shadow-md transition active:scale-95"
+            >
+              <Share2 className="w-5 h-5" />
+              <span className="text-[10px] font-black leading-none">
+                {isAr ? "شير" : "Share"}
+              </span>
+            </button>
           </div>
         </nav>
+
+        {/* ALL LEVELS Modal / Bottom Sheet */}
+        <AnimatePresence>
+          {showLevelsSheet && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setShowLevelsSheet(false)}
+              className="fixed inset-0 z-[115] flex items-end justify-center bg-black/55 backdrop-blur-sm"
+            >
+              <motion.div
+                dir={isAr ? "rtl" : "ltr"}
+                initial={{ y: "100%" }}
+                animate={{ y: 0 }}
+                exit={{ y: "100%" }}
+                transition={{ type: "spring", stiffness: 280, damping: 28 }}
+                onClick={(e) => e.stopPropagation()}
+                className="relative w-full max-w-md max-h-[85vh] flex flex-col rounded-t-[2.25rem] bg-[#F6EDDD] text-[#1A1A1A] shadow-2xl overflow-hidden border-t-2 border-black/10"
+              >
+                <div className="flex justify-center pt-3 pb-1">
+                  <div className="h-1.5 w-12 rounded-full bg-black/15" />
+                </div>
+
+                <div className="flex items-center justify-between px-6 pt-2 pb-4 border-b border-black/5">
+                  <div>
+                    <p className="text-[10px] font-black uppercase tracking-widest text-[#9966FF]">
+                      {isAr ? "رحلتك مع منير" : "Your Mounir Journey"}
+                    </p>
+                    <h2 className="text-lg font-black">
+                      {isAr ? "كل الليفلات 🚀" : "All Levels 🚀"}
+                    </h2>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowLevelsSheet(false)}
+                    aria-label={isAr ? "إغلاق" : "Close"}
+                    className="flex h-9 w-9 items-center justify-center rounded-full bg-white/85 shadow-sm active:scale-95 transition"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <div className="flex-1 overflow-y-auto px-5 py-4 space-y-3">
+                  {LEVELS.map((lvl) => {
+                    const reached = state.totalEarned >= lvl.min;
+                    const isCurrent = levelInfo.level === lvl.level;
+                    const remaining = Math.max(0, lvl.min - state.totalEarned);
+
+                    return (
+                      <div
+                        key={lvl.level}
+                        aria-disabled={!reached}
+                        className={`rounded-[1.6rem] p-4 border-2 transition ${
+                          isCurrent
+                            ? "bg-white border-[#9966FF] shadow-md"
+                            : reached
+                            ? "bg-white/90 border-emerald-300 shadow-sm"
+                            : "bg-black/5 border-black/5 opacity-55 grayscale"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div
+                              className="h-12 w-12 shrink-0 rounded-2xl flex items-center justify-center text-2xl border border-black/10"
+                              style={{
+                                backgroundColor: reached
+                                  ? `${lvl.accentColor}60`
+                                  : "#e5e5e5",
+                              }}
+                            >
+                              {reached ? lvl.emoji : <Lock className="w-5 h-5 text-neutral-500" />}
+                            </div>
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className="text-[10px] font-black uppercase text-neutral-500">
+                                  {isAr ? `ليفل ${lvl.level}` : `Level ${lvl.level}`}
+                                </span>
+                                {isCurrent && (
+                                  <span className="rounded-full bg-[#9966FF] text-white px-2 py-0.5 text-[9px] font-black">
+                                    {isAr ? "أنت هنا" : "Current"}
+                                  </span>
+                                )}
+                                {!isCurrent && reached && (
+                                  <span className="rounded-full bg-emerald-100 text-emerald-700 px-2 py-0.5 text-[9px] font-black">
+                                    {isAr ? "مفتوح" : "Unlocked"}
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-sm font-black truncate">
+                                {isAr ? lvl.name.ar : lvl.name.en}
+                              </p>
+                              <p className="text-[11px] text-neutral-600 leading-snug mt-0.5">
+                                {isAr ? lvl.perk.ar : lvl.perk.en}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="shrink-0 text-end">
+                            <p className="text-xs font-black text-[#1A1A1A]">
+                              {lvl.min}+
+                            </p>
+                            {!reached && (
+                              <p className="text-[9px] font-bold text-neutral-500 mt-0.5">
+                                {isAr
+                                  ? `فاضل ${remaining}`
+                                  : `${remaining} left`}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Quick SHARE Bottom Sheet (opened from bottom floating Share button) */}
+        <AnimatePresence>
+          {showShareSheet && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setShowShareSheet(false)}
+              className="fixed inset-0 z-[115] flex items-end justify-center bg-black/55 backdrop-blur-sm"
+            >
+              <motion.div
+                dir={isAr ? "rtl" : "ltr"}
+                initial={{ y: "100%" }}
+                animate={{ y: 0 }}
+                exit={{ y: "100%" }}
+                transition={{ type: "spring", stiffness: 280, damping: 28 }}
+                onClick={(e) => e.stopPropagation()}
+                className="relative w-full max-w-md rounded-t-[2.25rem] bg-[#F6EDDD] text-[#1A1A1A] p-6 pb-8 shadow-2xl border-t-2 border-black/10 space-y-4"
+              >
+                <div className="flex justify-center -mt-2 pb-1">
+                  <div className="h-1.5 w-12 rounded-full bg-black/15" />
+                </div>
+
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <h2 className="text-lg font-black">
+                      {isAr
+                        ? "شير الفايب الحلو وخد منير! 💌"
+                        : "Share good vibes & earn! 💌"}
+                    </h2>
+                    <p className="text-xs text-neutral-600 mt-0.5">
+                      {isAr
+                        ? "كل شير بيفرق مع صحابك وبيديك عملات منير."
+                        : "Spread the positivity and stack bonus Mounir coins."}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowShareSheet(false)}
+                    className="flex h-8 w-8 items-center justify-center rounded-full bg-white/85 shadow-sm"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <div className="space-y-2.5">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await handleShareStory(featuredStory);
+                      setShowShareSheet(false);
+                    }}
+                    className="w-full flex items-center justify-between gap-3 rounded-2xl bg-white p-4 border border-black/5 shadow-sm active:scale-[0.98] transition text-start"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-xs font-black">
+                        {isAr ? "شير قصة النهارده" : "Share Today's Story"}
+                      </p>
+                      <p className="text-[11px] text-neutral-500 truncate mt-0.5">
+                        {isAr ? featuredStory.title.ar : featuredStory.title.en}
+                      </p>
+                    </div>
+                    <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-[#FFFF32] px-2.5 py-1 text-[11px] font-black">
+                      +{featuredStory.shareCoins}
+                      <img
+                        src={MOUNIR_COIN_SRC}
+                        alt=""
+                        className="h-4 w-4 object-contain"
+                      />
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleShareApp}
+                    className="w-full flex items-center justify-between gap-3 rounded-2xl bg-[#1A1A1A] text-[#FFFF32] p-4 shadow-md active:scale-[0.98] transition text-start"
+                  >
+                    <div>
+                      <p className="text-xs font-black">
+                        {isAr ? "اعزم صحابك على التطبيق" : "Invite Friends to the App"}
+                      </p>
+                      <p className="text-[11px] text-[#F6EDDD]/75 mt-0.5">
+                        {isAr
+                          ? "خلّي الشلة كلها تجمّع منير وتاخد قهوة"
+                          : "Bring the squad for free coffee perks"}
+                      </p>
+                    </div>
+                    <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-[#FF9ACC] text-[#1A1A1A] px-2.5 py-1 text-[11px] font-black">
+                      +10
+                      <img
+                        src={MOUNIR_COIN_SRC}
+                        alt=""
+                        className="h-4 w-4 object-contain"
+                      />
+                    </span>
+                  </button>
+                </div>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* Creamy HeroGif Splash Loader */}
         <PwaSplashLoader visible={showSplash} />
@@ -1177,15 +1623,19 @@ export function PwaAppShell() {
           onSkip={handleOnboardingSkip}
         />
 
-        {/* Interactive Story Reader & Coin Claim Sheet */}
+        {/* Interactive Story Reader & Coin Claim / Share Sheet */}
         <StoryReaderSheet
           story={activeStory}
           isAr={isAr}
           isClaimed={
             activeStory ? state.claimedStoryIds.includes(activeStory.id) : false
           }
+          isShared={
+            activeStory ? state.sharedStoryIds.includes(activeStory.id) : false
+          }
           onClose={() => setActiveStory(null)}
           onClaim={handleClaimStory}
+          onShare={handleShareStory}
         />
       </div>
     </div>

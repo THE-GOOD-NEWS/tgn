@@ -69,19 +69,19 @@ export function PwaNotificationOnboarding({
           </motion.div>
 
           <div className="inline-flex items-center gap-1 rounded-full bg-[#9966FF]/15 px-3 py-1 text-[11px] font-bold text-[#6D28D9] mb-2">
-            <span>{isAr ? "أهلاً بك في التطبيق" : "Welcome to the App"}</span>
+            <span>{isAr ? "يا هلا بيك في الأب" : "Welcome to the App"}</span>
           </div>
 
           <h2 className="text-xl font-black tracking-tight leading-snug">
             {isAr
-              ? "لا تفوّت جرعة الفرح وعملات منير!"
-              : "Never miss good news & Mounir drops!"}
+              ? "ماتفوتش الأخبار الحلوة وعملات منير!"
+              : "Never miss good vibes & Mounir drops!"}
           </h2>
 
           <p className="mt-2 text-xs leading-relaxed text-neutral-700">
             {isAr
-              ? "فعّل جميع الإشعارات لتصلك القصص الإيجابية اليومية، تذكيرات السلسلة، ومكافآت منير الإضافية مباشرة على هاتفك."
-              : "Turn on notifications to get daily uplifting stories, streak reminders, workshop openings, and bonus Mounir coin drops right on your phone."}
+              ? "فعّل الإشعارات عشان يجيلك ستوريز إيجابية كل يوم، تذكير بالستريك، وكوينز منير وعروض القهوة أول بأول."
+              : "Turn on alerts for daily uplifting stories, streak nudges, coffee perks, and bonus Mounir coin drops."}
           </p>
 
           <div className="mt-4 w-full space-y-2 text-start text-[11px] font-semibold text-neutral-800">
@@ -91,18 +91,18 @@ export function PwaNotificationOnboarding({
               </span>
               <span>
                 {isAr
-                  ? "قصة إيجابية يومية + ١٠ منير"
+                  ? "ستوري إيجابية كل يوم + ١٠ منير"
                   : "Daily good news story +10 Mounir"}
               </span>
             </div>
             <div className="flex items-center gap-2.5 rounded-xl bg-white/75 px-3 py-2 border border-black/5">
               <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#FF9ACC]/60 text-xs">
-                🎟️
+                ☕
               </span>
               <span>
                 {isAr
-                  ? "تنبيهات ورش Good Space الجديدة"
-                  : "Early alerts for new Good Space workshops"}
+                  ? "عروض شركائنا والورش الجديدة أول بأول"
+                  : "Fresh partner coffee deals & workshop drops"}
               </span>
             </div>
             <div className="flex items-center gap-2.5 rounded-xl bg-white/75 px-3 py-2 border border-black/5">
@@ -111,8 +111,8 @@ export function PwaNotificationOnboarding({
               </span>
               <span>
                 {isAr
-                  ? "تذكيرات لطيفة للحفاظ على سلسلتك"
-                  : "Friendly nudges to keep your streak alive"}
+                  ? "تنبيه لطيف عشان الستريك بتاعك ميفصلش"
+                  : "Chill nudges to keep your streak alive"}
               </span>
             </div>
           </div>
@@ -159,7 +159,7 @@ export function PwaNotificationOnboarding({
             onClick={onSkip}
             className="mt-2.5 text-xs font-semibold text-neutral-600 hover:text-black transition py-1"
           >
-            {isAr ? "ربما لاحقاً" : "Maybe Later"}
+            {isAr ? "يمكن بعدين" : "Maybe Later"}
           </button>
         </div>
       </motion.div>
