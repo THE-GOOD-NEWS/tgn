@@ -190,8 +190,8 @@ export default function TheGoodSpacePage() {
                     return (
                       <CarouselItem key={ws._id} className="basis-[85%] pl-4 md:basis-1/2 lg:basis-1/3">
                         <Link href={`/en/the-good-space/${ws.slug}`} className="block group">
-                          <article className="h-[450px] md:h-[350px] rounded-3xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-500 border border-border hover:border-primary/20 hover:-translate-y-1 flex flex-col bg-white">
-                            <div className="grid grid-cols-1 md:grid-cols-2 flex-1 relative">
+                          <article className="h-[460px] md:h-[360px] rounded-3xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-500 border border-border hover:border-primary/20 hover:-translate-y-1 flex flex-col bg-white">
+                            <div className="grid grid-cols-1 grid-rows-[190px_minmax(0,1fr)] md:grid-cols-2 md:grid-rows-1 flex-1 min-h-0 overflow-hidden relative">
                               {/* Left: Image */}
                               <div className="relative bg-secondary/10 min-h-[200px] md:min-h-full">
                                 {ws.images && ws.images.length > 0 ? (
@@ -241,9 +241,9 @@ export default function TheGoodSpacePage() {
                               </div>
 
                               {/* Right: Details */}
-                              <div className="relative bg-accent/40 py-4 px-5 flex flex-col justify-between overflow-hidden">
-                                <div className="flex-1">
-                                  <h3 className="text-lg text-primary font-extrabold leading-tight tracking-tight h-10 overflow-hidden font-english-heading text-left  transition-colors">
+                              <div className="relative bg-accent/40 py-4 px-5 flex flex-col justify-between min-h-0 overflow-hidden">
+                                <div className="flex-1 min-h-0 overflow-hidden">
+                                  <h3 className="text-lg text-primary font-extrabold leading-tight tracking-tight line-clamp-2 font-english-heading text-left transition-colors">
                                     {ws.title}
                                   </h3>
                                   <div className="flex flex-col gap-2 mt-2">
@@ -256,13 +256,13 @@ export default function TheGoodSpacePage() {
                                     </p>
                                   </div>
                                   {ws.instructors && ws.instructors.length > 0 && (
-                                    <div className="mt-2 flex items-center gap-1.5">
-                                      <span className="text-[10px] text-muted-foreground font-medium">With</span>
-                                      <span className="text-xs font-bold text-foreground">{ws.instructors.join(" & ")}</span>
+                                    <div className="mt-2 flex items-center gap-1.5 min-w-0">
+                                      <span className="text-[10px] text-muted-foreground font-medium shrink-0">With</span>
+                                      <span className="text-xs font-bold text-foreground truncate">{ws.instructors.join(" & ")}</span>
                                     </div>
                                   )}
                                 </div>
-                                <div className="flex items-center justify-between mt-2">
+                                <div className="flex items-center justify-between mt-2 shrink-0">
                                   <p className="text-[10px] md:text-xs text-gray-400 font-bold">
                                     {ws.availableSessions?.length || 0} {ws.availableSessions?.length === 1 ? "Session" : "Sessions"}
                                   </p>
@@ -286,7 +286,7 @@ export default function TheGoodSpacePage() {
                                   className="object-contain opacity-70"
                                 />
                               </div>
-                              <div className="flex items-center gap-2 text-primary-foreground bg-primary rounded-full px-4 py-4 group-hover:bg-primary/90 transition-colors">
+                              <div className="flex items-center gap-2 text-primary-foreground bg-primary rounded-full px-4 py-2.5 group-hover:bg-primary/90 transition-colors">
                                 <span className="text-xs font-bold uppercase tracking-wider">More Details</span>
                                 <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
                               </div>
